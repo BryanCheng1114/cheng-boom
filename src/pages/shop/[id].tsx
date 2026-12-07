@@ -27,6 +27,8 @@ import { useFlyToCart } from '../../components/ui/FlyToCartProvider';
 import { useBusiness } from '../../context/BusinessContext';
 import { cn } from '../../utils/cn';
 import type { GetServerSideProps } from 'next';
+import { serializeProduct } from '../../utils/serializeProduct';
+import { FAVORITES_UPDATED_EVENT, getFavoriteProducts, saveFavoriteProducts } from '../../utils/favorites';
 
 interface ProductDetailProps {
   product: any;
@@ -52,6 +54,7 @@ export default function ProductDetail({ product, categoryZh, categoryMs, siteOri
   const [isCopied, setIsCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<'description' | 'video'>('description');
   const [pricingGroup, setPricingGroup] = useState<'A' | 'B'>('A');
+  const [isFavorite, setIsFavorite] = useState(false);
 
   useEffect(() => {
     if (!isViewerOpen) return;
@@ -88,6 +91,17 @@ export default function ProductDetail({ product, categoryZh, categoryMs, siteOri
       window.removeEventListener('user-updated', syncPricingGroup);
     };
   }, []);
+
+  useEffect(() => {
+    const syncFavorite = () => setIsFavorite(getFavoriteProducts().some((favorite) => favorite.id === product?.id));
+    syncFavorite();
+    window.addEventListener(FAVORITES_UPDATED_EVENT, syncFavorite);
+    window.addEventListener('storage', syncFavorite);
+    return () => {
+      window.removeEventListener(FAVORITES_UPDATED_EVENT, syncFavorite);
+      window.removeEventListener('storage', syncFavorite);
+    };
+  }, [product?.id]);
 
 
   const baseStock = product?.stock || 0;
@@ -237,6 +251,30 @@ export default function ProductDetail({ product, categoryZh, categoryMs, siteOri
       setSelectedVariant(null);
       setLocalQty(0);
     }
+  };
+
+  const handleToggleFavorite = () => {
+    if (!product?.id) return;
+    const favorites = getFavoriteProducts();
+    if (favorites.some((favorite) => favorite.id === product.id)) {
+      saveFavoriteProducts(favorites.filter((favorite) => favorite.id !== product.id));
+      setIsFavorite(false);
+      return;
+    }
+
+    const favoriteProduct = {
+      ...serializeProduct(product),
+      id: product.id,
+      name: product.name,
+      nameZh: product.nameZh,
+      nameMs: product.nameMs,
+      category: product.category,
+      images: product.images || [],
+      stock: product.stock || 0,
+      createdAt: product.createdAt,
+    };
+    saveFavoriteProducts([...favorites, favoriteProduct]);
+    setIsFavorite(true);
   };
 
   const handleBuyNow = () => {
@@ -621,13 +659,13 @@ export default function ProductDetail({ product, categoryZh, categoryMs, siteOri
 
                 
                 {/* Unified Action Row */}
-                <div className="flex items-center gap-3 w-full mt-4 pb-2 border-b border-zinc-100">
+                <div className="flex items-center gap-2 sm:gap-3 w-full mt-4 pb-2 border-b border-zinc-100">
                   {/* Quantity selector */}
-                  <div className="flex items-center justify-between w-[150px] bg-white rounded-full border border-zinc-200 shadow-sm px-2 py-1.5 shrink-0" onClick={(e) => e.preventDefault()}>
+                  <div className="flex items-center justify-between w-[112px] sm:w-[150px] bg-white rounded-full border border-zinc-200 shadow-sm px-1.5 sm:px-2 py-1.5 shrink-0" onClick={(e) => e.preventDefault()}>
                     <button 
                       onClick={decrement}
                       disabled={localQty <= 1 || !selectedVariant}
-                      className="w-[36px] h-[36px] shrink-0 rounded-full border-2 border-zinc-300 bg-white flex items-center justify-center text-zinc-600 hover:border-zinc-900 hover:text-zinc-900 hover:bg-zinc-50 active:scale-90 transition-all duration-150 disabled:opacity-25 disabled:cursor-not-allowed"
+                      className="w-8 h-8 sm:w-[36px] sm:h-[36px] shrink-0 rounded-full border-2 border-zinc-300 bg-white flex items-center justify-center text-zinc-600 hover:border-zinc-900 hover:text-zinc-900 hover:bg-zinc-50 active:scale-90 transition-all duration-150 disabled:opacity-25 disabled:cursor-not-allowed"
                     >
                       <Minus size={14} strokeWidth={3} />
                     </button>
@@ -635,7 +673,7 @@ export default function ProductDetail({ product, categoryZh, categoryMs, siteOri
                     <button 
                       onClick={increment}
                       disabled={localQty >= currentMaxAvailable || !selectedVariant}
-                      className="w-[36px] h-[36px] shrink-0 rounded-full bg-zinc-900 border-2 border-zinc-900 flex items-center justify-center text-white hover:bg-primary hover:border-primary hover:text-zinc-900 active:scale-90 transition-all duration-150 disabled:opacity-25 disabled:cursor-not-allowed"
+                      className="w-8 h-8 sm:w-[36px] sm:h-[36px] shrink-0 rounded-full bg-zinc-900 border-2 border-zinc-900 flex items-center justify-center text-white hover:bg-primary hover:border-primary hover:text-zinc-900 active:scale-90 transition-all duration-150 disabled:opacity-25 disabled:cursor-not-allowed"
                     >
                       <Plus size={14} strokeWidth={3} />
                     </button>
@@ -644,12 +682,24 @@ export default function ProductDetail({ product, categoryZh, categoryMs, siteOri
                   {/* Add to Cart */}
                   <button
                     onClick={handleAddToCart}
-                    className="flex-1 h-[52px] bg-[#3c304a] text-white rounded-full font-semibold text-[13px] tracking-widest hover:brightness-110 transition-all flex items-center justify-center gap-2 active:scale-[0.98] uppercase"
+                    className="min-w-0 flex-1 h-[52px] bg-[#3c304a] text-white rounded-full font-semibold text-[11px] sm:text-[13px] tracking-wide sm:tracking-widest hover:brightness-110 transition-all flex items-center justify-center gap-2 active:scale-[0.98] uppercase"
                   >
                     {t.productDetail?.addToCart || (locale === 'zh' ? '加入购物车' : locale === 'ms' ? 'Tambah ke Troli' : 'ADD TO CART')}
                   </button>
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.86 }}
+                    onClick={handleToggleFavorite}
+                    aria-label={isFavorite ? (locale === 'zh' ? '从收藏中移除' : 'Remove from favorites') : (locale === 'zh' ? '添加到收藏' : 'Add to favorites')}
+                    aria-pressed={isFavorite}
+                    title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                    className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full shadow-sm ring-1 ring-black/5 transition-colors ${isFavorite ? 'bg-rose-600 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-rose-50 hover:text-rose-600'}`}
+                  >
+                    <motion.span key={isFavorite ? 'favorite' : 'not-favorite'} initial={{ scale: 0.55, rotate: -22 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 460, damping: 18 }}>
+                      <Heart size={22} strokeWidth={2.4} fill={isFavorite ? 'currentColor' : 'none'} />
+                    </motion.span>
+                  </motion.button>
 
-                  
                 </div>
 
                 {showVariantError && (

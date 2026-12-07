@@ -44,10 +44,13 @@ import {
  Globe2,
  Eye,
  EyeOff,
- Home
+ Home,
+ Heart
 } from 'lucide-react';
 import { useTranslation } from '../hooks/useTranslation';
 import { useBusiness } from '../context/BusinessContext';
+import { ProductCard } from '../components/ui/ProductCard';
+import { FAVORITES_UPDATED_EVENT, getFavoriteProducts } from '../utils/favorites';
 
 import { jsPDF } from 'jspdf';
 
@@ -58,6 +61,7 @@ export default function ProfilePage() {
  const { clearCart } = useCart();
  const [user, setUser] = useState<any>(null);
  const [orders, setOrders] = useState<any[]>([]);
+ const [favoriteProducts, setFavoriteProducts] = useState<any[]>([]);
  const [isLoading, setIsLoading] = useState(true);
  const [profileLoadError, setProfileLoadError] = useState('');
  const [activeTab, setActiveTab] = useState<string>('');
@@ -71,6 +75,17 @@ export default function ProfilePage() {
  
  const ITEMS_PER_PAGE = 8;
  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+
+ useEffect(() => {
+  const syncFavorites = () => setFavoriteProducts(getFavoriteProducts());
+  syncFavorites();
+  window.addEventListener(FAVORITES_UPDATED_EVENT, syncFavorites);
+  window.addEventListener('storage', syncFavorites);
+  return () => {
+   window.removeEventListener(FAVORITES_UPDATED_EVENT, syncFavorites);
+   window.removeEventListener('storage', syncFavorites);
+  };
+ }, []);
 
  const handleDownloadReceipt = async () => {
  if (!selectedOrder || selectedOrder.status === 'Cancelled') return;
@@ -231,34 +246,22 @@ export default function ProfilePage() {
 
  const fetchProfile = async () => {
  try {
- let cachedUser: any = null;
- try {
- cachedUser = JSON.parse(localStorage.getItem('user') || 'null');
- } catch {
- localStorage.removeItem('user');
- }
-
- if (!cachedUser?.id || typeof cachedUser.id !== 'string') {
  const sessionResponse = await fetch('/api/auth/session', { cache: 'no-store' });
  const sessionData = await sessionResponse.json().catch(() => null);
- if (!sessionResponse.ok || !sessionData?.user?.id) {
+ const sessionUser = sessionData?.user;
+ if (!sessionResponse.ok || typeof sessionUser?.id !== 'string') {
+  localStorage.removeItem('user');
+  localStorage.removeItem('user_role');
+  window.dispatchEvent(new Event('user-updated'));
  router.replace('/login');
  return;
- }
- cachedUser = sessionData.user;
- localStorage.setItem('user', JSON.stringify(cachedUser));
- localStorage.setItem('user_role', cachedUser.role || 'Member');
- window.dispatchEvent(new Event('user-updated'));
  }
 
- const { id } = cachedUser;
- if (!id || typeof id !== 'string') {
- localStorage.removeItem('user');
- localStorage.removeItem('user_role');
+ const id = sessionUser.id;
+ // The signed session is authoritative; local storage can hold an older account ID.
+ localStorage.setItem('user', JSON.stringify(sessionUser));
+ localStorage.setItem('user_role', sessionUser.role || 'Member');
  window.dispatchEvent(new Event('user-updated'));
- router.replace('/login');
- return;
- }
 
  const res = await fetch(`/api/customers/${id}`);
  const data = await res.json().catch(() => null);
@@ -470,13 +473,30 @@ export default function ProfilePage() {
   </div>
  )}
 
+ {activeTab === 'favorites' && (
+  <div
+   className="fixed inset-x-0 top-0 z-[120] flex items-center justify-center px-4 text-center text-white shadow-md md:hidden"
+   style={{
+    height: 'calc(56px + env(safe-area-inset-top, 0px))',
+    paddingTop: 'env(safe-area-inset-top, 0px)',
+    boxSizing: 'border-box',
+    background: 'linear-gradient(145deg, #e23a2b 0%, #d52b20 52%, #b51f26 100%)',
+   }}
+  >
+   <button type="button" onClick={() => setActiveTab('')} aria-label={locale === 'zh' ? '返回账户' : 'Back to account'} className="absolute left-3 inline-flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:bg-white/15">
+    <ArrowLeft size={21} />
+   </button>
+   <span className="text-base font-semibold tracking-wide">{locale === 'zh' ? '我的收藏' : locale === 'ms' ? 'Kegemaran Saya' : 'My Favorites'}</span>
+  </div>
+ )}
+
  <div className="min-h-screen bg-white md:bg-zinc-50 relative overflow-x-hidden pb-[calc(110px+env(safe-area-inset-bottom))] md:pb-20 text-left text-zinc-900">
 
 
- <div className={`max-w-6xl mx-auto px-4 relative z-10 ${activeTab === 'all_orders' ? 'py-0' : 'py-12'}`}>
+ <div className={`max-w-6xl mx-auto px-4 relative z-10 ${activeTab === 'all_orders' || activeTab === 'favorites' ? 'py-0 md:py-12' : 'py-12'}`}>
  
  {/* Header Spacer */}
- <div className={`w-full h-8 md:h-12 ${activeTab === 'all_orders' ? 'hidden' : ''}`}></div>
+ <div className={`w-full h-8 md:h-12 ${activeTab === 'all_orders' ? 'hidden' : activeTab === 'favorites' ? 'hidden md:block' : ''}`}></div>
 
  {/* Breadcrumbs */}
  {activeTab !== 'all_orders' && <div className="hidden md:flex items-center gap-2 text-zinc-400 text-sm font-medium mb-6 overflow-x-auto whitespace-nowrap scrollbar-hide pb-2">
@@ -496,6 +516,7 @@ export default function ProfilePage() {
                   {activeTab === 'edit_profile' ? (t.profilePage?.editProfile || 'Edit Profile') :
                    activeTab === 'change_password' ? (t.profilePage?.changePassword || 'Change Password') :
                    activeTab === 'all_orders' ? (t.profilePage?.myOrders || 'My Orders') :
+                   activeTab === 'favorites' ? (locale === 'zh' ? '我的收藏' : locale === 'ms' ? 'Kegemaran Saya' : 'My Favorites') :
                    activeTab === 'view_profile' ? (t.profilePage?.myAccount || 'My Account') :
                    activeTab}
                 </span>
@@ -519,6 +540,13 @@ export default function ProfilePage() {
  <User size={18} />
  <span className="text-base font-medium">{t.profilePage?.accountOverview || 'Account Overview'}</span>
  </div>
+ </button>
+
+ <button
+ onClick={() => setActiveTab('favorites')}
+ className={`flex items-center gap-3 w-full text-left text-sm py-2 mb-6 transition-colors ${activeTab === 'favorites' ? 'text-zinc-900 font-medium' : 'text-zinc-400 hover:text-zinc-900'}`}
+ >
+ <Heart size={16} /> {locale === 'zh' ? '我的收藏' : locale === 'ms' ? 'Kegemaran Saya' : 'My Favorites'}
  </button>
 
  {/* Account Settings Section */}
@@ -551,6 +579,48 @@ export default function ProfilePage() {
 
  {/* Main Content */}
  <div className="lg:col-span-9 space-y-8">
+
+ {activeTab === 'favorites' && (
+  <motion.section
+   key="favorites"
+   initial={{ opacity: 0, y: 12 }}
+   animate={{ opacity: 1, y: 0 }}
+   exit={{ opacity: 0, y: -12 }}
+   className="space-y-5 pt-[calc(72px+env(safe-area-inset-top,0px))] md:pt-0"
+  >
+   <header className="flex items-center justify-between border-b border-zinc-100 pb-4">
+    <h1 className="hidden text-2xl font-bold tracking-tight text-zinc-900 md:block">{locale === 'zh' ? '我的收藏' : locale === 'ms' ? 'Kegemaran Saya' : 'My Favorites'}</h1>
+    {favoriteProducts.length > 0 && (
+     <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700">
+      <Heart size={13} fill="currentColor" />
+      {locale === 'zh'
+       ? `${favoriteProducts.length} 件已收藏`
+       : locale === 'ms'
+        ? `${favoriteProducts.length} produk disimpan`
+        : `${favoriteProducts.length} ${favoriteProducts.length === 1 ? 'item saved' : 'items saved'}`}
+     </span>
+    )}
+   </header>
+
+   {favoriteProducts.length > 0 ? (
+    <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+     {favoriteProducts.map((product) => <ProductCard key={product.id} {...product} mobileView="grid" />)}
+    </div>
+   ) : (
+    <div className="flex min-h-[42vh] flex-col items-center justify-center px-4 text-center">
+     <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-zinc-100 text-zinc-300 md:mb-6 md:h-24 md:w-24 md:bg-zinc-200 md:shadow-inner">
+      <Heart size={32} strokeWidth={1.5} className="md:h-10 md:w-10" />
+     </div>
+     <h2 className="max-w-[280px] text-[14px] font-semibold leading-relaxed text-zinc-500 md:max-w-md md:text-2xl md:font-black md:tracking-tight md:text-zinc-900">
+      {locale === 'zh' ? '还没有收藏商品' : locale === 'ms' ? 'Belum ada produk kegemaran' : 'No favorites yet'}
+     </h2>
+     <p className="mt-2 max-w-xs px-2 text-sm leading-relaxed text-zinc-500 md:mt-3 md:text-[15px]">
+      {locale === 'zh' ? '点击商品上的爱心，即可将它保存在这里。' : locale === 'ms' ? 'Tekan ikon hati pada produk untuk menyimpannya di sini.' : 'Tap the heart on a product to save it here.'}
+     </p>
+    </div>
+   )}
+  </motion.section>
+ )}
  
  <AnimatePresence mode="wait">
   {activeTab === 'edit_profile' && (
@@ -1201,6 +1271,13 @@ export default function ProfilePage() {
  <div className="flex items-center gap-4">
  <div className="text-zinc-400"><User size={20} strokeWidth={2} /></div>
  <span className="text-[15px] font-bold text-zinc-800">{t.profilePage?.myAccount || 'My Account'}</span>
+ </div>
+ <ChevronRight size={18} className="text-zinc-300" />
+ </button>
+ <button onClick={() => setActiveTab('favorites')} className="w-full flex items-center justify-between p-4 bg-transparent hover:bg-zinc-100/80 rounded-[16px] transition-colors">
+ <div className="flex items-center gap-4">
+ <div className="text-zinc-400"><Heart size={20} strokeWidth={2} /></div>
+ <span className="text-[15px] font-bold text-zinc-800">{locale === 'zh' ? '我的收藏' : locale === 'ms' ? 'Kegemaran Saya' : 'My Favorites'}</span>
  </div>
  <ChevronRight size={18} className="text-zinc-300" />
  </button>

@@ -66,14 +66,8 @@ function AuthContent() {
       <meta name="theme-color" content="#b4232c" />
     </Head>
 
-    <main className="flex min-h-screen flex-col bg-white font-sans text-slate-900">
-      <section className="relative h-[35vh] min-h-[270px] max-h-[390px] shrink-0 bg-[#d92e20]">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[120px] overflow-hidden">
-          <svg className="login-wave absolute -bottom-px left-0 h-[120px] w-[200%]" viewBox="0 0 800 120" preserveAspectRatio="none">
-            <path d="M0 52 C50 30 100 30 150 52 S250 74 300 52 S350 30 400 52 C450 30 500 30 550 52 S650 74 700 52 S750 30 800 52 L800 120 L0 120 Z" fill="#fff" opacity="0.32" />
-            <path d="M0 68 C50 46 100 46 150 68 S250 90 300 68 S350 46 400 68 C450 46 500 46 550 68 S650 90 700 68 S750 46 800 68 L800 120 L0 120 Z" fill="white" />
-          </svg>
-        </div>
+    <main className="flex min-h-screen flex-col bg-transparent font-sans text-slate-900">
+      <section className="relative h-[35vh] min-h-[270px] max-h-[390px] shrink-0 bg-transparent">
         <div className="absolute bottom-[-54px] left-1/2 z-10 flex h-[116px] w-[116px] -translate-x-1/2 items-center justify-center overflow-hidden rounded-full border-[7px] border-white bg-white shadow-lg">
           {!isBusinessLoading && settings?.logoUrl && <img src={settings.logoUrl} alt={`${settings.businessName || 'Business'} logo`} className="h-full w-full object-contain p-2" />}
         </div>
@@ -128,9 +122,6 @@ function AuthContent() {
         box-shadow: 0 0 0 1000px #f8fafc inset;
         transition: background-color 9999s ease-out 0s;
       }
-      .login-wave { animation: login-wave-drift 14s linear infinite; }
-      @keyframes login-wave-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-      @media (prefers-reduced-motion: reduce) { .login-wave { animation: none; } }
     `}</style>
   </>;
 }

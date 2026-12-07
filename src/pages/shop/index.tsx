@@ -3,9 +3,8 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { ProductCard } from '../../components/ui/ProductCard';
 import { useTranslation } from '../../hooks/useTranslation';
-import { Loader2, ChevronLeft, ChevronRight, X, ChevronDown, LayoutGrid, List, ArrowUp, Search } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight, ChevronUp, X, ChevronDown, LayoutGrid, List, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useBusiness } from '../../context/BusinessContext';
 import { AddToHomeScreenGuide } from '../../components/ui/AddToHomeScreenGuide';
 import type { GetServerSideProps } from 'next';
 import { prisma } from '../../lib/prisma';
@@ -21,7 +20,6 @@ interface ShopPageProps {
 export default function Shop({ initialProducts, initialCategories, initialLoadFailed }: ShopPageProps) {
   const router = useRouter();
   const { t, locale } = useTranslation();
-  const { settings } = useBusiness();
   const [allProducts, setAllProducts] = useState<any[]>(initialProducts);
   const [isLoading, setIsLoading] = useState(initialLoadFailed);
   const [isOpeningItem, setIsOpeningItem] = useState(false);
@@ -292,12 +290,8 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
         
         {/* ── HERO BANNER ────────────────────────────────────────────────── */}
         <section 
-          className="shop-hero-banner relative flex flex-col items-center justify-center border-b border-zinc-100 bg-gradient-to-br from-[#e23a2b] via-[#d52b20] to-[#b51f26] bg-cover bg-top bg-no-repeat pt-5 pb-3 md:pt-12 md:pb-8 sm:bg-[length:100%_auto]"
+          className="shop-hero-banner relative flex flex-col items-center justify-center border-b border-zinc-100 bg-gradient-to-br from-[#e23a2b] via-[#d52b20] to-[#b51f26] bg-cover bg-top bg-no-repeat pt-0 pb-0 md:pt-12 md:pb-8 sm:bg-[length:100%_auto]"
         >
-          <div className="shop-hero-mobile-summary relative z-20 mb-4 w-full px-4 pb-2 text-center md:hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={settings?.watermarkUrl || '/transparent-Background.png'} alt={`${settings?.businessName || 'Dolphin Firework'} transparent logo`} className="mx-auto h-12 max-w-[180px] object-contain drop-shadow-sm" />
-          </div>
           <div className="relative z-20 mb-5 hidden w-full max-w-7xl mx-auto px-4 text-center sm:px-6 lg:px-8 md:block">
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
@@ -469,7 +463,7 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
 
       {/* ── Product Grid ──────────────────────────────────────────────────── */}
       <AddToHomeScreenGuide className="mx-auto max-w-[1440px]" />
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-[calc(122px+env(safe-area-inset-bottom))] md:py-10">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-[calc(122px+env(safe-area-inset-bottom))] md:py-10">
 
         {/* Top Controls Row */}
         <div className="mb-5 flex w-full flex-row items-center gap-2 sm:mb-6 sm:justify-between sm:gap-5">
@@ -556,7 +550,7 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
 
         {!isLoading && visibleProducts.length < filteredProducts.length && (
           <div className="flex flex-col items-center pt-8 sm:pt-10">
-            <p className="mb-3 text-xs font-medium text-zinc-500">
+            <p className="mb-2 text-xs font-medium text-zinc-500">
               {locale === 'zh'
                 ? `已显示 ${visibleProducts.length} / ${filteredProducts.length} 件商品`
                 : locale === 'ms'
@@ -566,7 +560,7 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
             <button
               type="button"
               onClick={() => setVisibleProductCount((count) => Math.min(count + productsPerLoad, filteredProducts.length))}
-              className="rounded-full bg-zinc-900 px-8 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 focus-visible:ring-offset-2"
+              className="rounded-sm px-1 py-1 text-sm font-semibold text-black underline decoration-black/50 decoration-1 underline-offset-4 transition-colors hover:text-zinc-600 hover:decoration-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 focus-visible:ring-offset-2"
             >
               {locale === 'zh' ? '查看更多' : locale === 'ms' ? 'Lihat Lagi' : 'View More'}
             </button>
@@ -584,9 +578,20 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
             exit={{ opacity: 0, y: 8, scale: 0.94 }}
             transition={{ duration: 0.18 }}
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="shop-back-to-top fixed bottom-36 right-4 z-[160] flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-[#d92e20] text-white shadow-[0_8px_24px_rgba(120,20,20,0.28)] transition-colors hover:bg-[#b51f26] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d92e20] focus-visible:ring-offset-2 md:hidden"
+            className="shop-back-to-top fixed bottom-[calc(78px+env(safe-area-inset-bottom))] right-4 z-[160] flex h-14 w-14 items-center justify-center rounded-full border-0 bg-[#d92e20] text-white shadow-[0_8px_26px_rgba(120,20,20,0.45)] transition-colors hover:bg-[#b51f26] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d92e20] focus-visible:ring-offset-2 md:hidden"
           >
-            <ArrowUp size={21} strokeWidth={2.4} />
+            <span className="flex flex-col items-center -space-y-2" aria-hidden="true">
+              {[0, 1, 2].map((index) => (
+                <motion.span
+                  key={index}
+                  animate={{ y: [4, 0, -4], opacity: [0.35, 0.7, 1] }}
+                  transition={{ duration: 0.85, repeat: Infinity, ease: 'easeInOut', delay: index * 0.12 }}
+                  className="flex h-4 items-center"
+                >
+                  <ChevronUp size={26} strokeWidth={3} />
+                </motion.span>
+              ))}
+            </span>
           </motion.button>
         )}
       </AnimatePresence>
@@ -599,8 +604,8 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
           .shop-category-active { background:#fff !important; box-shadow:0 4px 15px rgba(105,20,22,.2) !important; }
         }
         @media (max-width:767px) {
-          .shop-page { padding-top:calc(124px + max(20px,env(safe-area-inset-top))); }
-          .shop-hero-banner { position:fixed !important; top:0; left:0; right:0; z-index:120; width:100%; padding-top:max(1.25rem,env(safe-area-inset-top)); }
+          .shop-page { padding-top:calc(53px + env(safe-area-inset-top)); }
+          .shop-hero-banner { position:fixed !important; top:0; left:0; right:0; z-index:120; width:100%; padding-top:calc(12px + env(safe-area-inset-top)); }
           .shop-category-tab[aria-pressed="true"] { color:#b51f26 !important; }
           .shop-category-active { background:#fff !important; box-shadow:0 4px 14px rgba(105,20,22,.2) !important; }
         }

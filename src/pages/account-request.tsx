@@ -42,64 +42,61 @@ export default function AccountRequestPage() {
   return <>
     <Head>
       <title>{`${copy.title} - ${settings?.businessName || 'Dolphin Firework'}`}</title>
-      <meta name="theme-color" content="#d52b20" />
+      <meta name="theme-color" content="#d92e20" />
     </Head>
-    <main className="account-request-screen relative flex h-[100dvh] min-h-0 items-start justify-center overflow-hidden px-6 pb-5 text-white" style={{ height: '100dvh', background: 'linear-gradient(145deg, #e23a2b 0%, #d52b20 52%, #b51f26 100%)' }}>
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full border border-white/20 shadow-[0_0_0_32px_rgba(255,255,255,.04),0_0_0_64px_rgba(255,255,255,.03)]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-44 -left-32 h-80 w-80 rounded-full border border-white/15 shadow-[0_0_0_30px_rgba(255,255,255,.035),0_0_0_60px_rgba(255,255,255,.025)]" />
-
+    <main className="account-request-screen flex min-h-screen flex-col bg-transparent font-sans text-slate-900">
+      <section className="relative h-[35vh] min-h-[270px] max-h-[390px] shrink-0 bg-transparent">
       <Link href="/login" className="absolute left-6 top-5 z-20 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-sm font-medium text-white/90 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:left-12 md:top-8" style={{ top: 'max(1rem, env(safe-area-inset-top, 0px))', left: 'max(1.5rem, env(safe-area-inset-left, 0px))' }}>
         <ArrowLeft size={17} />{copy.back}
       </Link>
 
-      <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className={`relative z-10 mx-auto w-full max-w-md ${status === 'success' ? 'my-auto' : 'pt-[max(5.5rem,calc(env(safe-area-inset-top)+4.5rem))]'}`}>
+      </section>
+      <section className="mx-auto flex w-full max-w-[520px] flex-1 flex-col px-6 pb-10 pt-5 sm:px-10">
+      <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="mx-auto w-full max-w-md">
         {status === 'success' ? (
           <div role="status" className="text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/30"><CheckCircle2 size={32} /></div>
-            <h1 className="mt-5 text-3xl font-semibold tracking-tight">{copy.successTitle}</h1>
-            <p className="mt-3 text-sm leading-6 text-white/90">{copy.successText}</p>
-            <Link href="/login" className="mt-8 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-4 text-sm font-bold text-[#b51f26] shadow-[0_8px_22px_rgba(80,10,15,0.18)] transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40">{copy.back}<ArrowRight size={17} /></Link>
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"><CheckCircle2 size={32} /></div>
+            <h1 className="mt-5 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">{copy.successTitle}</h1>
+            <p className="mt-3 text-sm leading-6 text-slate-600">{copy.successText}</p>
+            <Link href="/login" className="mt-8 inline-flex min-h-14 w-full items-center justify-center gap-2 h-14 rounded-full bg-[#d92e20] px-6 text-sm font-semibold uppercase tracking-wide text-white shadow-[0_6px_14px_rgba(217,46,32,0.22)] transition hover:bg-[#bd251b] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200">{copy.back}<ArrowRight size={17} /></Link>
           </div>
         ) : (
           <>
-            <header className="mb-6 text-center">
-              <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{copy.title}</h1>
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-5 text-white/90 md:text-base md:leading-6">{copy.subtitle}</p>
+            <header className="mb-7 text-center">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">{copy.title}</h1>
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-5 text-slate-500 md:text-base md:leading-6">{copy.subtitle}</p>
             </header>
 
-            {error && <div role="alert" className="mb-5 rounded-xl bg-white/95 p-3.5 text-sm leading-5 text-red-700 shadow-sm">{error}</div>}
+            {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm leading-5 text-red-700">{error}</div>}
 
-            <form onSubmit={handleSubmit} className="space-y-3">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <label className="block text-left">
-                <span className="mb-2 ml-1 block text-xs font-semibold text-white/90">{copy.name}</span>
+                <span className="sr-only">{copy.name}</span>
                 <span className="relative block"><UserRound size={18} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-                  <input required minLength={2} maxLength={100} autoComplete="name" aria-label={copy.name} placeholder={copy.name} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="h-12 w-full rounded-2xl border border-white/70 bg-white px-12 text-base text-slate-900 shadow-[0_5px_16px_rgba(80,10,15,0.08)] outline-none placeholder:text-slate-400 transition focus:border-white focus:ring-4 focus:ring-white/25" />
+                  <input required minLength={2} maxLength={100} autoComplete="name" aria-label={copy.name} placeholder={copy.name} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="h-12 w-full rounded-full border-0 bg-[#f3f3f3] pl-12 pr-5 text-sm text-slate-900 outline-none placeholder:text-slate-500 transition focus:ring-2 focus:ring-[#d92e20]/40" />
                 </span>
               </label>
               <label className="block text-left">
-                <span className="mb-2 ml-1 block text-xs font-semibold text-white/90">{copy.phone}</span>
+                <span className="sr-only">{copy.phone}</span>
                 <span className="relative block"><Phone size={18} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-                  <input required type="tel" minLength={5} maxLength={40} autoComplete="tel" aria-label={copy.phone} placeholder={copy.phone} value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} className="h-12 w-full rounded-2xl border border-white/70 bg-white px-12 text-base text-slate-900 shadow-[0_5px_16px_rgba(80,10,15,0.08)] outline-none placeholder:text-slate-400 transition focus:border-white focus:ring-4 focus:ring-white/25" />
+                  <input required type="tel" minLength={5} maxLength={40} autoComplete="tel" aria-label={copy.phone} placeholder={copy.phone} value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} className="h-12 w-full rounded-full border-0 bg-[#f3f3f3] pl-12 pr-5 text-sm text-slate-900 outline-none placeholder:text-slate-500 transition focus:ring-2 focus:ring-[#d92e20]/40" />
                 </span>
               </label>
               <label className="block text-left">
-                <span className="mb-2 ml-1 block text-xs font-semibold text-white/90">{copy.referredBy}</span>
+                <span className="sr-only">{copy.referredBy}</span>
                 <span className="relative block"><UsersRound size={18} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-                  <input maxLength={100} aria-label={copy.referredBy} placeholder={copy.referredBy} value={form.referredBy} onChange={(event) => setForm({ ...form, referredBy: event.target.value })} className="h-12 w-full rounded-2xl border border-white/70 bg-white px-12 text-base text-slate-900 shadow-[0_5px_16px_rgba(80,10,15,0.08)] outline-none placeholder:text-slate-400 transition focus:border-white focus:ring-4 focus:ring-white/25" />
+                  <input maxLength={100} aria-label={copy.referredBy} placeholder={copy.referredBy} value={form.referredBy} onChange={(event) => setForm({ ...form, referredBy: event.target.value })} className="h-12 w-full rounded-full border-0 bg-[#f3f3f3] pl-12 pr-5 text-sm text-slate-900 outline-none placeholder:text-slate-500 transition focus:ring-2 focus:ring-[#d92e20]/40" />
                 </span>
               </label>
-              <button type="submit" disabled={status === 'loading'} className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-4 text-sm font-bold text-[#b51f26] shadow-[0_8px_22px_rgba(80,10,15,0.18)] transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-70">
+              <button type="submit" disabled={status === 'loading'} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#d92e20] px-6 text-sm font-semibold uppercase tracking-wide text-white shadow-[0_6px_14px_rgba(217,46,32,0.22)] transition hover:bg-[#bd251b] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 disabled:cursor-not-allowed disabled:opacity-60">
                 {status === 'loading' ? <><Loader2 className="animate-spin" size={18} />{copy.sending}</> : copy.send}
               </button>
-              <p className="pt-1 text-center text-xs leading-5 text-white/75">{copy.note}</p>
+              <p className="pt-2 text-center text-xs leading-5 text-slate-500">{copy.note}</p>
             </form>
           </>
         )}
       </motion.section>
-      <style jsx global>{`
-        html:has(.account-request-screen), body:has(.account-request-screen) { min-height:100%; background:#d52b20; }
-        .account-request-screen { height:100vh; height:100dvh; overflow:hidden; }
-      `}</style>
+      </section>
     </main>
   </>;
 }

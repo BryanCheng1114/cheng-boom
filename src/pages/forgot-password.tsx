@@ -2,7 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, Mail } from 'lucide-react';
 import { useTranslation } from '../hooks/useTranslation';
 import { useBusiness } from '../context/BusinessContext';
 
@@ -61,37 +61,41 @@ export default function ForgotPassword() {
       <title>{`${text.title} - ${settings?.businessName || 'Dolphin Firework'}`}</title>
       <meta name="theme-color" content="#d92e20" />
     </Head>
-    <main className="forgot-password-screen relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-12 text-white" style={{ height: '100dvh', background: 'linear-gradient(145deg, #e23a2b 0%, #d52b20 52%, #b51f26 100%)' }}>
-      <div className="pointer-events-none absolute -right-16 -top-32 h-80 w-80 rounded-full border border-white/20 shadow-[0_0_0_32px_rgba(255,255,255,.04),0_0_0_64px_rgba(255,255,255,.03)]" />
-      <Link href="/login" className="absolute left-6 top-5 z-10 inline-flex items-center gap-2 text-sm font-medium text-white/90 transition hover:text-white md:left-12 md:top-8" style={{ top: 'max(1.25rem, env(safe-area-inset-top, 0px))' }}>
-        <ArrowLeft size={17} />{text.back}
-      </Link>
-      <div className="relative z-10 mx-auto w-full max-w-md text-center">
+    <main className="forgot-password-screen flex min-h-screen flex-col bg-transparent font-sans text-slate-900">
+      <section className="relative h-[35vh] min-h-[270px] max-h-[390px] shrink-0 bg-transparent">
+        <Link href="/login" className="absolute left-6 top-5 z-20 inline-flex items-center gap-2 text-sm font-medium text-white/90 transition hover:text-white md:left-12 md:top-8" style={{ top: 'max(1.25rem, env(safe-area-inset-top, 0px))' }}>
+          <ArrowLeft size={17} />{text.back}
+        </Link>
+      </section>
+      <section className="mx-auto flex w-full max-w-[480px] flex-1 flex-col px-6 pb-8 pt-10 sm:px-10">
+      <div className="mx-auto w-full max-w-md text-center">
         {success ? (
           <div role="status">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/30"><CheckCircle2 size={32} /></div>
-            <h1 className="mt-5 text-2xl font-semibold tracking-tight md:text-3xl">{text.successTitle}</h1>
-            <p className="mt-3 text-sm leading-6 text-white/90">{text.successText}</p>
-            <Link href="/login" className="mt-7 inline-flex w-full items-center justify-center rounded-full bg-white py-4 text-sm font-bold text-[#b51f26] shadow-[0_8px_22px_rgba(80,10,15,0.18)] transition hover:bg-red-50">{text.back}</Link>
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"><CheckCircle2 size={32} /></div>
+            <h1 className="mt-5 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">{text.successTitle}</h1>
+            <p className="mt-3 text-sm leading-6 text-slate-600">{text.successText}</p>
+            <Link href="/login" className="mt-7 inline-flex h-14 w-full items-center justify-center rounded-full bg-[#d92e20] text-sm font-semibold uppercase tracking-wide text-white shadow-[0_6px_14px_rgba(217,46,32,0.22)] transition hover:bg-[#bd251b]">{text.back}</Link>
           </div>
         ) : (
           <>
-            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{text.title}</h1>
-            <p className="mt-3 text-sm leading-6 text-white/90 md:text-base">{text.explain}</p>
-            {error && <div role="alert" className="mt-6 rounded-xl bg-white/95 p-3.5 text-left text-sm leading-5 text-red-700">{error}</div>}
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">{text.title}</h1>
+            <p className="mt-2 text-sm leading-6 text-slate-500">{text.explain}</p>
+            {error && <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-3.5 text-left text-sm leading-5 text-red-700">{error}</div>}
             <form onSubmit={handleSubmit} className="mt-7">
-              {!email && <p className="mb-4 text-sm leading-5 text-white/90">{text.missingEmail}</p>}
-              <button type="submit" disabled={isLoading} className="flex w-full items-center justify-center gap-2 rounded-full bg-white py-4 text-sm font-bold text-[#b51f26] shadow-[0_8px_22px_rgba(80,10,15,0.18)] transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-70">
+              {!email && <p className="mb-4 text-sm leading-5 text-slate-500">{text.missingEmail}</p>}
+              <label className="relative mb-4 block">
+                <span className="sr-only">{isZh ? '电子邮箱' : 'Email address'}</span>
+                <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                <input type="email" required autoComplete="email" aria-label={isZh ? '电子邮箱' : 'Email address'} placeholder={isZh ? '电子邮箱' : 'Email address'} value={email} onChange={(event) => setEmail(event.target.value)} className="h-12 w-full rounded-full border-0 bg-[#f3f3f3] pl-12 pr-5 text-sm text-slate-900 outline-none transition placeholder:text-slate-500 focus:ring-2 focus:ring-[#d92e20]/40" />
+              </label>
+              <button type="submit" disabled={isLoading} className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#d92e20] text-sm font-semibold uppercase tracking-wide text-white shadow-[0_6px_14px_rgba(217,46,32,0.22)] transition hover:bg-[#bd251b] focus:outline-none focus:ring-4 focus:ring-red-200 disabled:cursor-not-allowed disabled:opacity-60">
                 {isLoading ? <Loader2 size={18} className="animate-spin" /> : null}{isLoading ? text.sending : text.submit}
               </button>
             </form>
           </>
         )}
       </div>
-      <style jsx global>{`
-        html:has(.forgot-password-screen), body:has(.forgot-password-screen) { min-height:100%; background:#d52b20; }
-        .forgot-password-screen { height:100vh; height:100dvh; overflow:hidden; }
-      `}</style>
+      </section>
     </main>
   </>;
 }

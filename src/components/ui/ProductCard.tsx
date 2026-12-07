@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCart } from '../cart/CartProvider';
-import { Plus, Minus, ShoppingCart, Flame } from 'lucide-react';
+import { Plus, Minus, ShoppingCart, Flame, Heart } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useFlyToCart } from './FlyToCartProvider';
 import { useBusiness } from '../../context/BusinessContext';
 import { useEffect, useRef, useState } from 'react';
+import { FAVORITES_UPDATED_EVENT, getFavoriteProducts, saveFavoriteProducts } from '../../utils/favorites';
 
 export interface ProductCardProps {
   id: string;
@@ -36,7 +38,25 @@ export interface ProductCardProps {
   mobileView?: 'list' | 'grid';
 }
 
-export function ProductCard({ id, code, name, nameZh, nameMs, price, promotion, sellerPrice, sellerBPrice, boxPrice, itemsPerBox, boxSellerPrice, sellerBBoxPrice, boxPromotion, bundleQuantity, bundlePrice, bundleSellerPrice, sellerBBundlePrice, bundlePromotion, images = [], stock = 0, createdAt, mobileView = 'grid' }: ProductCardProps) {
+function FavoriteControl({ isFavorite, onClick, productName, className = '' }: { isFavorite: boolean; onClick: (event: React.MouseEvent<HTMLButtonElement>) => void; productName: string; className?: string }) {
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.82 }}
+      onClick={onClick}
+      aria-pressed={isFavorite}
+      aria-label={`${isFavorite ? 'Remove' : 'Add'} ${productName} ${isFavorite ? 'from' : 'to'} favorites`}
+      title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+      className={`z-40 flex h-9 w-9 items-center justify-center rounded-full shadow-md ring-1 ring-black/5 backdrop-blur-sm transition-colors ${isFavorite ? 'bg-rose-600 text-white' : 'bg-white/95 text-zinc-400 hover:text-rose-500'} ${className}`}
+    >
+      <motion.span key={isFavorite ? 'favorite' : 'not-favorite'} initial={{ scale: 0.55, rotate: -22 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 460, damping: 18 }}>
+        <Heart size={19} strokeWidth={2.4} fill={isFavorite ? 'currentColor' : 'none'} />
+      </motion.span>
+    </motion.button>
+  );
+}
+
+export function ProductCard({ id, code, name, nameZh, nameMs, price, category, promotion, sellerPrice, sellerBPrice, boxPrice, itemsPerBox, boxSellerPrice, sellerBBoxPrice, boxPromotion, bundleQuantity, bundlePrice, bundleSellerPrice, sellerBBundlePrice, bundlePromotion, images = [], stock = 0, createdAt, mobileView = 'grid' }: ProductCardProps) {
   const router = useRouter();
   const { items, addItem, updateQuantity } = useCart();
   const { flyToCart } = useFlyToCart();
@@ -46,6 +66,7 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, promotion, 
   const listImageRef = useRef<HTMLDivElement>(null);
   const openingDetailsRef = useRef(false);
   const [user, setUser] = useState<any>(null);
+  const [isFavorite, setIsFavorite] = useState(false);
 
   useEffect(() => {
     const syncUser = () => {
@@ -60,6 +81,37 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, promotion, 
       window.removeEventListener('user-updated', syncUser);
     };
   }, []);
+
+  const favoriteProduct = {
+    id, code, name, nameZh, nameMs, price, images, category, stock, promotion,
+    sellerPrice, sellerBPrice, boxPrice, itemsPerBox, boxSellerPrice, sellerBBoxPrice,
+    boxPromotion, bundleQuantity, bundlePrice, bundleSellerPrice, sellerBBundlePrice,
+    bundlePromotion, createdAt,
+  };
+
+  useEffect(() => {
+    const syncFavorite = () => setIsFavorite(getFavoriteProducts().some((product) => product.id === id));
+    syncFavorite();
+    window.addEventListener(FAVORITES_UPDATED_EVENT, syncFavorite);
+    window.addEventListener('storage', syncFavorite);
+    return () => {
+      window.removeEventListener(FAVORITES_UPDATED_EVENT, syncFavorite);
+      window.removeEventListener('storage', syncFavorite);
+    };
+  }, [id]);
+
+  const handleFavoriteClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const favorites = getFavoriteProducts();
+    if (favorites.some((product) => product.id === id)) {
+      saveFavoriteProducts(favorites.filter((product) => product.id !== id));
+      setIsFavorite(false);
+    } else {
+      saveFavoriteProducts([...favorites, favoriteProduct]);
+      setIsFavorite(true);
+    }
+  };
 
   useEffect(() => {
     const resetOpeningState = () => {
@@ -265,15 +317,18 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, promotion, 
     <>
     {mobileView === 'list' && (
       <article onClick={openDetailsFromCard} className={`group relative flex min-h-[142px] cursor-pointer overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm md:hidden ${isOutOfStock ? 'opacity-75' : ''}`}>
-        <Link href={`/shop/${id}`} onClick={handleDetailsLinkClick} className="relative block w-[38%] min-w-[112px] max-w-[150px] shrink-0 overflow-hidden bg-zinc-50">
-          <div className="relative h-full min-h-[142px] w-full overflow-hidden">
-            <div ref={listImageRef} className="absolute inset-0 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: displayImage ? `url(${displayImage})` : undefined }} />
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <img src={settings?.watermarkUrl || '/transparent-Background.png'} className="h-[82%] w-[82%] select-none object-contain opacity-25 mix-blend-multiply" alt="" draggable={false} />
+        <div className="relative block w-[38%] min-w-[112px] max-w-[150px] shrink-0 overflow-hidden bg-zinc-50">
+          <Link href={`/shop/${id}`} onClick={handleDetailsLinkClick} className="relative block h-full w-full">
+            <div className="relative h-full min-h-[142px] w-full overflow-hidden">
+              <div ref={listImageRef} className="absolute inset-0 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: displayImage ? `url(${displayImage})` : undefined }} />
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <img src={settings?.watermarkUrl || '/transparent-Background.png'} className="h-[82%] w-[82%] select-none object-contain opacity-25 mix-blend-multiply" alt="" draggable={false} />
+              </div>
+              {isHotSale && <Flame aria-label="Hot sale" className="absolute left-2 top-2 z-30 h-5 w-5 fill-orange-500 text-orange-600 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]" strokeWidth={2.5} />}
             </div>
-            {isHotSale && <Flame aria-label="Hot sale" className="absolute left-2 top-2 z-30 h-5 w-5 fill-orange-500 text-orange-600 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]" strokeWidth={2.5} />}
-          </div>
-        </Link>
+          </Link>
+          <FavoriteControl isFavorite={isFavorite} onClick={handleFavoriteClick} productName={translatedName} className="absolute bottom-2 right-2" />
+        </div>
         <div className="flex min-w-0 flex-1 flex-col p-2.5">
           <div className="line-clamp-3 min-h-[60px] text-[16px] font-semibold leading-[1.25] text-zinc-900">
             {newBadge && <span className="mr-1.5 inline-block rounded bg-emerald-600 px-1.5 py-0.5 align-baseline text-[11px] font-bold leading-tight text-white">{newBadge}</span>}
@@ -313,13 +368,14 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, promotion, 
       </article>
     )}
     <article onClick={openDetailsFromCard} className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-zinc-100/90 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04),0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:border-zinc-200 hover:shadow-[0_14px_32px_rgba(0,0,0,0.08)] ${mobileView === 'list' ? 'hidden md:flex' : ''} ${isOutOfStock ? 'opacity-75' : ''}`}>
-      <Link href={`/shop/${id}`} onClick={handleDetailsLinkClick} className="block min-w-0">
+      <div className="block min-w-0">
         <div ref={imageRef} className="group/img relative aspect-[1.28/1] w-full overflow-hidden bg-[#fafafc]">
+          <Link href={`/shop/${id}`} onClick={handleDetailsLinkClick} aria-label={translatedName} className="absolute inset-0 z-10 block" />
           <div
-            className="absolute inset-0 z-10 h-full w-full bg-contain bg-center bg-no-repeat transition-transform duration-500 ease-out group-hover/img:scale-105"
+            className="pointer-events-none absolute inset-0 z-10 h-full w-full bg-contain bg-center bg-no-repeat transition-transform duration-500 ease-out group-hover/img:scale-105"
             style={{ backgroundImage: displayImage ? `url(${displayImage})` : undefined }}
           />
-          {isHotSale && <Flame aria-label="Hot sale" className="absolute left-2 top-2 z-30 h-5 w-5 fill-orange-500 text-orange-600 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]" strokeWidth={2.5} />}
+          {isHotSale && <Flame aria-label="Hot sale" className="pointer-events-none absolute left-2 top-2 z-30 h-5 w-5 fill-orange-500 text-orange-600 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]" strokeWidth={2.5} />}
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
             <img
               src={settings?.watermarkUrl || '/transparent-Background.png'}
@@ -328,10 +384,12 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, promotion, 
               draggable={false}
             />
           </div>
-          <span className="absolute bottom-2 right-2 z-30 hidden rounded-md border border-white/80 bg-white/90 px-2 py-1 text-[9px] font-medium text-zinc-600 shadow-sm backdrop-blur-sm md:block sm:bottom-2.5 sm:right-2.5 sm:px-2.5 sm:text-[10px]">
+          <span className="pointer-events-none absolute bottom-2 left-2 z-30 hidden rounded-md border border-white/80 bg-white/90 px-2 py-1 text-[9px] font-medium text-zinc-600 shadow-sm backdrop-blur-sm md:block sm:bottom-2.5 sm:left-2.5 sm:px-2.5 sm:text-[10px]">
             {locale === 'zh' ? '库存' : locale === 'ms' ? 'Stok' : 'Stock'}: <span className="font-bold text-zinc-900">{stock}</span>
           </span>
+          <FavoriteControl isFavorite={isFavorite} onClick={handleFavoriteClick} productName={translatedName} className="absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5" />
         </div>
+        <Link href={`/shop/${id}`} onClick={handleDetailsLinkClick} className="block">
         <div className="bg-white px-3 pb-1 pt-2.5 sm:px-3.5 sm:pt-3">
           <h3 className="line-clamp-2 min-h-10 text-[14px] font-semibold leading-snug text-zinc-900 transition-colors group-hover:text-red-700 sm:min-h-12 sm:text-base">
             {newBadge && <span className="mr-1 inline-block rounded bg-emerald-600 px-1.5 py-0.5 align-baseline text-[11px] font-bold leading-tight text-white">{newBadge}</span>}
@@ -339,6 +397,7 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, promotion, 
           </h3>
         </div>
       </Link>
+      </div>
 
       <div className="mt-auto flex items-center justify-between gap-1.5 bg-white px-3 pb-3 pt-1 sm:px-3.5 sm:pb-3.5">
         <div className="min-w-0">
