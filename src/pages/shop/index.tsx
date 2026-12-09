@@ -3,7 +3,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { ProductCard } from '../../components/ui/ProductCard';
 import { useTranslation } from '../../hooks/useTranslation';
-import { Loader2, ChevronLeft, ChevronRight, ChevronUp, X, ChevronDown, LayoutGrid, List, Search } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight, ChevronUp, X, ChevronDown, LayoutGrid, List, Search, SlidersHorizontal, Flame, RotateCcw, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AddToHomeScreenGuide } from '../../components/ui/AddToHomeScreenGuide';
 import type { GetServerSideProps } from 'next';
@@ -68,9 +68,27 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
   // ── State ──────────────────────────────────────────────────────────────────
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [categories, setCategories]         = useState<any[]>(initialCategories);
+  const displayCategories = useMemo(() => {
+    const isOthers = (category: any) => `${category.name || ''} ${category.code || ''} ${category.key || ''}`
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .split(' ')
+      .some((part) => part === 'other' || part === 'others');
+    return [...categories.filter((category) => !isOthers(category)), ...categories.filter(isOthers)];
+  }, [categories]);
   const [sortBy, setSortBy]                 = useState<string>('newest');
   const [visibleProductCount, setVisibleProductCount] = useState(30);
   const [mobileView, setMobileView] = useState<'list' | 'grid'>('grid');
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [draftSortBy, setDraftSortBy] = useState('newest');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [itemFormat, setItemFormat] = useState<'all' | 'single' | 'box' | 'bundle'>('all');
+  const [limitedStockOnly, setLimitedStockOnly] = useState(false);
+  const [draftMinPrice, setDraftMinPrice] = useState('');
+  const [draftMaxPrice, setDraftMaxPrice] = useState('');
+  const [draftItemFormat, setDraftItemFormat] = useState<'all' | 'single' | 'box' | 'bundle'>('all');
+  const [draftLimitedStockOnly, setDraftLimitedStockOnly] = useState(false);
   const productsPerLoad = 30;
 
   // Read search query from URL (?q=)
@@ -103,18 +121,40 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
 
   useEffect(() => {
     setVisibleProductCount(productsPerLoad);
-  }, [activeCategory, searchQuery, searchInput]);
+  }, [activeCategory, searchQuery, searchInput, minPrice, maxPrice, itemFormat, limitedStockOnly]);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [showLeftScroll, setShowLeftScroll] = useState(false);
   const [showRightScroll, setShowRightScroll] = useState(false);
+  const [categoryScroll, setCategoryScroll] = useState({ progress: 0, thumb: 1, canScroll: false });
+  const [showCategoryScrollIndicator, setShowCategoryScrollIndicator] = useState(false);
+  const categoryScrollHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleScroll = () => {
     if (!scrollContainerRef.current) return;
     const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef.current;
     setShowLeftScroll(scrollLeft > 0);
     setShowRightScroll(scrollLeft < scrollWidth - clientWidth - 1);
+    const maxScroll = Math.max(0, scrollWidth - clientWidth);
+    setCategoryScroll({
+      progress: maxScroll > 0 ? scrollLeft / maxScroll : 0,
+      thumb: scrollWidth > 0 ? Math.min(1, clientWidth / scrollWidth) : 1,
+      canScroll: maxScroll > 1,
+    });
   };
+
+  const handleCategoryScroll = () => {
+    handleScroll();
+    setShowCategoryScrollIndicator(true);
+    if (categoryScrollHideTimerRef.current) clearTimeout(categoryScrollHideTimerRef.current);
+    categoryScrollHideTimerRef.current = setTimeout(() => {
+      setShowCategoryScrollIndicator(false);
+    }, 800);
+  };
+
+  useEffect(() => () => {
+    if (categoryScrollHideTimerRef.current) clearTimeout(categoryScrollHideTimerRef.current);
+  }, []);
 
   useEffect(() => {
     setTimeout(handleScroll, 100);
@@ -195,6 +235,16 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
 
     // 3. Sorting
     list = [...list];
+    list = list.filter((product) => {
+      const price = productSortPrice(product);
+      if (minPrice !== '' && price < Number(minPrice)) return false;
+      if (maxPrice !== '' && price > Number(maxPrice)) return false;
+      if (limitedStockOnly && Number(product.stock || 0) > 10) return false;
+      if (itemFormat === 'single' && !(Number(product.sellerAPrice) > 0 || Number(product.sellerBPrice) > 0)) return false;
+      if (itemFormat === 'box' && !(Number(product.sellerABoxPrice) > 0 || Number(product.sellerBBoxPrice) > 0)) return false;
+      if (itemFormat === 'bundle' && !(Number(product.sellerABundlePrice) > 0 || Number(product.sellerBBundlePrice) > 0)) return false;
+      return true;
+    });
     switch (sortBy) {
       case 'price-asc':
         list.sort((a, b) => productSortPrice(a) - productSortPrice(b));
@@ -211,7 +261,7 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
     }
 
     return list;
-  }, [allProducts, activeCategory, searchInput, sortBy]);
+  }, [allProducts, activeCategory, searchInput, sortBy, minPrice, maxPrice, itemFormat, limitedStockOnly]);
 
   function productSortPrice(product: any) {
     if (typeof window === 'undefined' || !window.matchMedia('(max-width: 767px)').matches) {
@@ -228,6 +278,41 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
   }
 
   const visibleProducts = filteredProducts.slice(0, visibleProductCount);
+
+  const toggleMobileFilters = () => {
+    if (showMobileFilters) {
+      setShowMobileFilters(false);
+      return;
+    }
+    setDraftSortBy(sortBy);
+    setDraftMinPrice(minPrice);
+    setDraftMaxPrice(maxPrice);
+    setDraftItemFormat(itemFormat);
+    setDraftLimitedStockOnly(limitedStockOnly);
+    setShowMobileFilters(true);
+  };
+
+  const applyMobileFilters = () => {
+    setSortBy(draftSortBy);
+    setMinPrice(draftMinPrice);
+    setMaxPrice(draftMaxPrice);
+    setItemFormat(draftItemFormat);
+    setLimitedStockOnly(draftLimitedStockOnly);
+    setShowMobileFilters(false);
+  };
+
+  const resetMobileFilters = () => {
+    setDraftSortBy('newest');
+    setDraftMinPrice('');
+    setDraftMaxPrice('');
+    setDraftItemFormat('all');
+    setDraftLimitedStockOnly(false);
+    setSortBy('newest');
+    setMinPrice('');
+    setMaxPrice('');
+    setItemFormat('all');
+    setLimitedStockOnly(false);
+  };
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const handleCategoryClick = (key: string) => {
@@ -272,12 +357,11 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
     }
     return (t.shopCategories as any)[activeCategory] || activeCategory;
   }, [activeCategory, activeCatObj, locale, t]);
-  const allCategoryLabel = locale === 'zh' ? '全部分类' : locale === 'ms' ? 'Semua Kategori' : 'All Category';
 
 
 
   return (
-    <div className="shop-page min-h-screen bg-white">
+    <div className={`shop-page min-h-screen bg-white${showMobileFilters ? ' shop-filter-open' : ''}`}>
       <Head>
         <title>{`${t.nav.shop} - Dolphin Firework`}</title>
         <meta name="description" content="Browse our entire fireworks collection." />
@@ -330,9 +414,121 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
             )}
           </div>
 
+          <div className="relative z-30 w-full px-4 pb-3 md:hidden">
+            <form onSubmit={handleProductSearch} role="search" className="relative flex h-14 w-full items-center rounded-full bg-white p-1.5 shadow-sm ring-1 ring-white/80">
+              <Search size={19} className="pointer-events-none absolute left-4 text-zinc-500" />
+              <input
+                type="text"
+                inputMode="search"
+                enterKeyHint="search"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder={locale === 'zh' ? '搜索商品...' : locale === 'ms' ? 'Cari produk...' : 'Search products...'}
+                aria-label={locale === 'zh' ? '搜索商品' : locale === 'ms' ? 'Cari produk' : 'Search products'}
+                className="h-full w-full min-w-0 rounded-full bg-transparent pl-11 pr-[100px] text-sm text-zinc-900 outline-none placeholder:text-zinc-400"
+              />
+              <div className="absolute right-1.5 flex items-center gap-1">
+                <button type="submit" aria-label={locale === 'zh' ? '搜索' : locale === 'ms' ? 'Cari' : 'Search'} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#c9151e] text-white shadow-sm transition hover:bg-[#aa1018] active:scale-95">
+                  <Search size={20} strokeWidth={2.5} />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleMobileFilters}
+                  aria-label={locale === 'zh' ? '筛选和排序' : locale === 'ms' ? 'Tapis dan susun' : 'Filter and sort products'}
+                  aria-expanded={showMobileFilters}
+                  className={`relative inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors ${showMobileFilters ? 'bg-rose-100 text-[#b51f26]' : 'bg-rose-50 text-[#b51f26] hover:bg-rose-100'}`}
+                >
+                  <SlidersHorizontal size={19} />
+                  {(minPrice || maxPrice || itemFormat !== 'all' || limitedStockOnly) && <span className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full border border-white bg-amber-400" />}
+                </button>
+              </div>
+            </form>
+            <AnimatePresence initial={false}>
+              {showMobileFilters && (
+                <motion.div
+                  key="mobile-shop-filters"
+                  initial={{ height: 0, opacity: 0, y: -8 }}
+                  animate={{ height: 'auto', opacity: 1, y: 0 }}
+                  exit={{ height: 0, opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: 'easeInOut' }}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-3 border-t border-white/25 pt-3 text-white">
+                    <div className="mb-3 flex items-center justify-between">
+                      <h3 className="text-sm font-extrabold">{locale === 'zh' ? '筛选商品' : locale === 'ms' ? 'Tapis Produk' : 'Filter products'}</h3>
+                      <button type="button" onClick={resetMobileFilters} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold text-white/90 transition hover:bg-white/10">
+                        <RotateCcw size={13} /> {locale === 'zh' ? '重置' : locale === 'ms' ? 'Set Semula' : 'Reset'}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="block text-[10px] font-bold uppercase tracking-wide text-white/75">
+                        {locale === 'zh' ? '排序' : locale === 'ms' ? 'Susun' : 'Sort by'}
+                        <select value={draftSortBy} onChange={(event) => setDraftSortBy(event.target.value)} className="mt-1.5 h-10 w-full rounded-xl border border-white/70 bg-white px-3 text-xs font-semibold normal-case tracking-normal text-zinc-800 outline-none focus:ring-2 focus:ring-white/50">
+                          <option value="newest">{st('newest')}</option>
+                          <option value="price-asc">{st('priceAsc')}</option>
+                          <option value="price-desc">{st('priceDesc')}</option>
+                          <option value="name-asc">{st('nameAsc')}</option>
+                        </select>
+                      </label>
+                      <div className="block text-[10px] font-bold uppercase tracking-wide text-white/75">
+                        {locale === 'zh' ? '价格范围 (RM)' : locale === 'ms' ? 'Julat Harga (RM)' : 'Price range (RM)'}
+                        <div className="mt-1.5 flex h-10 items-center gap-1.5">
+                          <input type="number" min="0" inputMode="decimal" value={draftMinPrice} onChange={(event) => setDraftMinPrice(event.target.value)} placeholder={locale === 'zh' ? '最低' : locale === 'ms' ? 'Min' : 'Min'} aria-label={locale === 'zh' ? '最低价格' : locale === 'ms' ? 'Harga minimum' : 'Minimum price'} className="h-10 min-w-0 w-full rounded-xl border border-white/70 bg-white px-2.5 text-xs font-semibold normal-case tracking-normal text-zinc-800 outline-none placeholder:text-zinc-400 focus:ring-2 focus:ring-white/50" />
+                          <span className="text-white/70">–</span>
+                          <input type="number" min="0" inputMode="decimal" value={draftMaxPrice} onChange={(event) => setDraftMaxPrice(event.target.value)} placeholder={locale === 'zh' ? '最高' : locale === 'ms' ? 'Maks' : 'Max'} aria-label={locale === 'zh' ? '最高价格' : locale === 'ms' ? 'Harga maksimum' : 'Maximum price'} className="h-10 min-w-0 w-full rounded-xl border border-white/70 bg-white px-2.5 text-xs font-semibold normal-case tracking-normal text-zinc-800 outline-none placeholder:text-zinc-400 focus:ring-2 focus:ring-white/50" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-3">
+                      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-white/75">{locale === 'zh' ? '商品类型' : locale === 'ms' ? 'Jenis Produk' : 'Item format'}</p>
+                      <div className="flex gap-1.5">
+                        {(['all', 'single', 'box', 'bundle'] as const).map((format) => {
+                          const label = format === 'all' ? (locale === 'zh' ? '全部' : locale === 'ms' ? 'Semua' : 'All') : format === 'single' ? (locale === 'zh' ? '单个' : locale === 'ms' ? 'Satu' : 'Single') : format === 'box' ? (locale === 'zh' ? '整箱' : locale === 'ms' ? 'Kotak' : 'Box') : (locale === 'zh' ? '套装' : locale === 'ms' ? 'Pek' : 'Bundle');
+                          const selected = draftItemFormat === format;
+                          return (
+                            <button key={format} type="button" onClick={() => setDraftItemFormat(format)} aria-pressed={selected} className={`inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-full border px-2 text-[10px] font-bold transition ${selected ? 'border-white bg-white text-[#b51f26]' : 'border-white/40 bg-white/10 text-white hover:bg-white/20'}`}>
+                              {selected && <Check size={12} />} {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <button type="button" onClick={() => setDraftLimitedStockOnly((value) => !value)} aria-pressed={draftLimitedStockOnly} className={`mt-3 flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition ${draftLimitedStockOnly ? 'border-white bg-white text-[#b51f26]' : 'border-white/35 bg-white/10 text-white hover:bg-white/15'}`}>
+                      <span className="text-xs font-semibold">{locale === 'zh' ? '仅显示低库存商品（10件以内）' : locale === 'ms' ? 'Stok rendah sahaja (10 atau kurang)' : 'Low stock only (10 or fewer)'}</span>
+                      <span className={`flex h-5 w-5 items-center justify-center rounded-md border ${draftLimitedStockOnly ? 'border-[#b51f26] bg-[#b51f26] text-white' : 'border-white/70'}`}>{draftLimitedStockOnly && <Check size={13} />}</span>
+                    </button>
+
+                    <button type="button" onClick={applyMobileFilters} className="mt-3 flex h-10 w-full items-center justify-center rounded-xl bg-white text-sm font-extrabold text-[#b51f26] shadow-sm transition hover:bg-rose-50 active:scale-[0.99]">
+                      {locale === 'zh' ? '应用筛选' : locale === 'ms' ? 'Gunakan Penapis' : 'Apply filters'}
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </section>
+
           {/* ── Category Tab Bar ─────────────────────────────────────────── */}
-          <div className="relative z-20 w-full">
+          <div className="relative z-20 w-full border-y border-zinc-100 bg-white py-4 md:border-0 md:py-0">
             <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="mb-3 flex items-center justify-between md:hidden">
+              <h2 className="flex items-center gap-2 text-[15px] font-extrabold tracking-tight text-zinc-900">
+                <Flame size={18} className="fill-[#d71920] text-[#d71920]" />
+                {locale === 'zh' ? '按类别选购' : locale === 'ms' ? 'Beli Mengikut Kategori' : 'Shop by Category'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setMobileView((view) => view === 'list' ? 'grid' : 'list')}
+                aria-label={mobileView === 'list' ? 'Switch to grid view' : 'Switch to list view'}
+                title={mobileView === 'list' ? 'Switch to grid view' : 'Switch to list view'}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-700 shadow-sm transition hover:border-rose-200 hover:bg-rose-50 hover:text-[#b51f26]"
+              >
+                {mobileView === 'list' ? <LayoutGrid size={18} /> : <List size={18} />}
+              </button>
+            </div>
             <div className="flex items-center gap-2 md:gap-4">
 
               {/* Left Scroll Button */}
@@ -346,7 +542,7 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
                       onClick={() => {
                         scrollContainerRef.current?.scrollBy({ left: -250, behavior: 'smooth' });
                       }}
-                      className="text-white/50 hover:text-white transition-colors focus:outline-none"
+                      className="text-zinc-400 hover:text-[#b51f26] transition-colors focus:outline-none"
                     >
                       <ChevronLeft size={32} strokeWidth={1.5} />
                     </motion.button>
@@ -356,40 +552,41 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
 
               <div
                 ref={scrollContainerRef}
-                onScroll={handleScroll}
-                className="flex-1 flex gap-2 overflow-x-auto pb-2 scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+                onScroll={handleCategoryScroll}
+                className="flex w-full flex-none gap-2 overflow-x-auto overscroll-x-contain pb-2 scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] md:flex-1 md:gap-2 md:overflow-x-auto md:pb-2"
               >
                 {/* "All" tab */}
                 <button
                   onClick={() => handleCategoryClick('all')}
                   aria-pressed={activeCategory === 'all'}
                   className={[
-                    'shop-category-tab relative shrink-0 flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all duration-300 whitespace-nowrap rounded-full drop-shadow-sm',
+                    'shop-category-tab group relative flex h-[92px] w-[88px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border border-zinc-200 bg-white p-2 text-center text-[10px] font-bold whitespace-normal shadow-sm transition-all duration-300 md:h-auto md:w-auto md:flex-row md:justify-center md:gap-2 md:rounded-full md:border-0 md:px-6 md:py-2.5 md:text-sm md:whitespace-nowrap md:shadow-none',
                     activeCategory === 'all'
-                      ? 'text-zinc-900'
-                      : 'text-white/80 hover:text-white hover:bg-white/10 backdrop-blur-sm',
+                      ? 'border-[#df1e26] bg-white text-[#b51f26] ring-1 ring-[#df1e26]/10 md:border-0 md:bg-transparent md:text-zinc-900 md:ring-0'
+                      : 'text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 md:border-0 md:bg-transparent md:text-zinc-600 md:hover:text-[#b51f26] md:hover:bg-zinc-100',
                   ].join(' ')}
                 >
-                  <span className="relative z-10">{allCategoryLabel}</span>
+                  <img src="/All_Category.png" alt="" className="relative z-10 h-11 w-11 rounded-xl object-contain md:hidden" />
+                  <span className="relative z-10 min-w-0 line-clamp-2 md:flex-none md:text-center">All</span>
                   <span className={[
-                    'relative z-10 inline-flex items-center justify-center min-w-[20px] sm:min-w-[24px] h-4 sm:h-5 px-1.5 sm:px-2 rounded-full text-[9px] sm:text-[10px] font-black transition-colors',
+                    'relative z-10 hidden md:inline-flex items-center justify-center min-w-[24px] h-5 px-2 rounded-full text-[10px] font-black transition-colors',
                     activeCategory === 'all'
                       ? 'bg-[#fff0ed] text-[#b51f26] shadow-sm'
-                      : 'bg-white/20 text-white',
+                      : 'bg-zinc-100 text-zinc-500',
                   ].join(' ')}>
                     {allProducts.length}
                   </span>
                   {activeCategory === 'all' && (
                     <motion.div
                       layoutId="activeTabBackground"
-                      className="shop-category-active absolute inset-0 rounded-full bg-primary shadow-[0_4px_15px_rgba(245,158,11,0.4)]"
+                      className="shop-category-active absolute inset-0 rounded-2xl bg-primary shadow-[0_4px_15px_rgba(245,158,11,0.4)] md:rounded-full"
                       transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
                     />
                   )}
                 </button>
 
                 {/* Category tabs */}
-                {categories.map(cat => {
+                {displayCategories.map(cat => {
                   const key = cat.code || cat.key || cat.name.toLowerCase().replace(/\s+/g, '');
 
                   let label = cat.name;
@@ -403,31 +600,38 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
 
                   const count = allProducts.filter(p => p.category === cat.name).length;
                   const isActive = activeCategory === key;
+                  const normalizedCategoryName = `${cat.name || ''} ${cat.code || ''} ${cat.key || ''}`
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, ' ')
+                    .split(' ');
+                  const isOthersCategory = normalizedCategoryName.some((part: string) => part === 'other' || part === 'others');
+                  const categoryImage = isOthersCategory ? '/Others_Category.png' : cat.image || '/example.png';
                   return (
                     <button
                       key={cat.id}
                       onClick={() => handleCategoryClick(key)}
                       aria-pressed={isActive}
                       className={[
-                        'shop-category-tab relative shrink-0 flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all duration-300 whitespace-nowrap rounded-full drop-shadow-sm',
+                        'shop-category-tab group relative flex h-[92px] w-[88px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border border-zinc-200 bg-white p-2 text-center text-[10px] font-bold whitespace-normal shadow-sm transition-all duration-300 md:h-auto md:w-auto md:flex-row md:justify-center md:gap-2 md:rounded-full md:border-0 md:px-6 md:py-2.5 md:text-sm md:whitespace-nowrap md:shadow-none',
                         isActive
-                          ? 'text-zinc-900'
-                          : 'text-white/80 hover:text-white hover:bg-white/10 backdrop-blur-sm',
+                          ? 'border-[#df1e26] bg-white text-[#b51f26] ring-1 ring-[#df1e26]/10 md:border-0 md:bg-transparent md:text-zinc-900 md:ring-0'
+                          : 'text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 md:border-0 md:bg-transparent md:text-zinc-600 md:hover:text-[#b51f26] md:hover:bg-zinc-100',
                       ].join(' ')}
                     >
-                      <span className="relative z-10">{label}</span>
+                      <img src={categoryImage} alt={label} className="relative z-10 h-11 w-11 rounded-xl object-contain md:hidden" />
+                      <span className="relative z-10 min-w-0 line-clamp-2 md:flex-none md:text-center">{label}</span>
                       <span className={[
-                        'relative z-10 inline-flex items-center justify-center min-w-[20px] sm:min-w-[24px] h-4 sm:h-5 px-1.5 sm:px-2 rounded-full text-[9px] sm:text-[10px] font-black transition-colors',
+                        'relative z-10 hidden md:inline-flex items-center justify-center min-w-[24px] h-5 px-2 rounded-full text-[10px] font-black transition-colors',
                         isActive
                           ? 'bg-[#fff0ed] text-[#b51f26] shadow-sm'
-                          : 'bg-white/20 text-white',
+                          : 'bg-zinc-100 text-zinc-500',
                       ].join(' ')}>
                         {count}
                       </span>
                       {isActive && (
                         <motion.div
                           layoutId="activeTabBackground"
-                          className="shop-category-active absolute inset-0 rounded-full bg-primary shadow-[0_4px_15px_rgba(245,158,11,0.4)]"
+                          className="shop-category-active absolute inset-0 rounded-2xl bg-primary shadow-[0_4px_15px_rgba(245,158,11,0.4)] md:rounded-full"
                           transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
                         />
                       )}
@@ -447,7 +651,7 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
                       onClick={() => {
                         scrollContainerRef.current?.scrollBy({ left: 250, behavior: 'smooth' });
                       }}
-                      className="text-white/50 hover:text-white transition-colors focus:outline-none"
+                      className="text-zinc-400 hover:text-[#b51f26] transition-colors focus:outline-none"
                     >
                       <ChevronRight size={32} strokeWidth={1.5} />
                     </motion.button>
@@ -456,9 +660,25 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
               </div>
 
             </div>
+            <AnimatePresence initial={false}>
+              {categoryScroll.canScroll && showCategoryScrollIndicator && (
+                <motion.div
+                  initial={{ opacity: 0, scaleX: 0.9 }}
+                  animate={{ opacity: 1, scaleX: 1 }}
+                  exit={{ opacity: 0, scaleX: 0.9 }}
+                  transition={{ duration: 0.18 }}
+                  className="relative mx-auto mt-1.5 h-1 w-full max-w-[160px] overflow-hidden rounded-full bg-zinc-200 md:hidden"
+                  role="progressbar" aria-label={locale === 'zh' ? '分类滚动位置' : locale === 'ms' ? 'Kedudukan skrol kategori' : 'Category scroll position'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(categoryScroll.progress * 100)}
+                >
+                  <div
+                    className="absolute inset-y-0 rounded-full bg-[#d71920] transition-[left,width] duration-150"
+                    style={{ width: `${Math.max(22, categoryScroll.thumb * 100)}%`, left: `${categoryScroll.progress * (100 - Math.max(22, categoryScroll.thumb * 100))}%` }}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
-      </section>
       </div>
 
       {/* ── Product Grid ──────────────────────────────────────────────────── */}
@@ -466,7 +686,7 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-[calc(122px+env(safe-area-inset-bottom))] md:py-10">
 
         {/* Top Controls Row */}
-        <div className="mb-5 flex w-full flex-row items-center gap-2 sm:mb-6 sm:justify-between sm:gap-5">
+        <div className="mb-5 hidden w-full flex-row items-center gap-2 sm:mb-6 sm:justify-between sm:gap-5 md:flex">
           <form onSubmit={handleProductSearch} role="search" className="relative flex min-w-0 flex-1 items-center max-w-[220px] sm:max-w-[520px]">
             <Search size={17} className="pointer-events-none absolute left-3 text-zinc-400" />
             <input
@@ -604,7 +824,8 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
           .shop-category-active { background:#fff !important; box-shadow:0 4px 15px rgba(105,20,22,.2) !important; }
         }
         @media (max-width:767px) {
-          .shop-page { padding-top:calc(53px + env(safe-area-inset-top)); }
+          .shop-page { padding-top:calc(80px + env(safe-area-inset-top)); transition:padding-top .24s ease; }
+          .shop-page.shop-filter-open { padding-top:calc(360px + env(safe-area-inset-top)); }
           .shop-hero-banner { position:fixed !important; top:0; left:0; right:0; z-index:120; width:100%; padding-top:calc(12px + env(safe-area-inset-top)); }
           .shop-category-tab[aria-pressed="true"] { color:#b51f26 !important; }
           .shop-category-active { background:#fff !important; box-shadow:0 4px 14px rgba(105,20,22,.2) !important; }
@@ -646,7 +867,7 @@ export const getServerSideProps: GetServerSideProps<ShopPageProps> = async (cont
       }),
       prisma.category.findMany({
         where: { status: { not: 'Hold' }, showInCategoryBar: true },
-        select: { id: true, name: true, nameZh: true, nameMs: true, code: true, status: true, showInCategoryBar: true, displayOrder: true },
+        select: { id: true, name: true, nameZh: true, nameMs: true, code: true, image: true, status: true, showInCategoryBar: true, displayOrder: true },
         orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
       }),
     ]);

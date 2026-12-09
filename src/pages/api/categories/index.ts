@@ -14,7 +14,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (req.query.summary === '1') {
         const categories = await prisma.category.findMany({
           where: { status: { not: 'Hold' }, showInCategoryBar: true },
-          select: { id: true, name: true, nameZh: true, nameMs: true, code: true, status: true, showInCategoryBar: true, displayOrder: true },
+          select: { id: true, name: true, nameZh: true, nameMs: true, code: true, image: true, status: true, showInCategoryBar: true, displayOrder: true },
           orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
         });
         return res.status(200).json(categories);

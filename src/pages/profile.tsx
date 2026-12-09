@@ -459,20 +459,6 @@ export default function ProfilePage() {
  <title>{`${user.name}'s Profile - Dolphin Firework`}</title>
  </Head>
 
- {activeTab === 'all_orders' && !selectedOrder && (
-  <div
-   className="fixed inset-x-0 top-0 z-[120] flex items-center justify-center px-4 text-center text-white shadow-md"
-   style={{
-    height: 'calc(56px + env(safe-area-inset-top, 0px))',
-    paddingTop: 'env(safe-area-inset-top, 0px)',
-    boxSizing: 'border-box',
-    background: 'linear-gradient(145deg, #e23a2b 0%, #d52b20 52%, #b51f26 100%)',
-   }}
-  >
-   <span className="text-base font-semibold tracking-wide">{t.profilePage?.myOrders || 'My Orders'}</span>
-  </div>
- )}
-
  {activeTab === 'favorites' && (
   <div
    className="fixed inset-x-0 top-0 z-[120] flex items-center justify-center px-4 text-center text-white shadow-md md:hidden"
@@ -590,16 +576,6 @@ export default function ProfilePage() {
   >
    <header className="flex items-center justify-between border-b border-zinc-100 pb-4">
     <h1 className="hidden text-2xl font-bold tracking-tight text-zinc-900 md:block">{locale === 'zh' ? '我的收藏' : locale === 'ms' ? 'Kegemaran Saya' : 'My Favorites'}</h1>
-    {favoriteProducts.length > 0 && (
-     <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700">
-      <Heart size={13} fill="currentColor" />
-      {locale === 'zh'
-       ? `${favoriteProducts.length} 件已收藏`
-       : locale === 'ms'
-        ? `${favoriteProducts.length} produk disimpan`
-        : `${favoriteProducts.length} ${favoriteProducts.length === 1 ? 'item saved' : 'items saved'}`}
-     </span>
-    )}
    </header>
 
    {favoriteProducts.length > 0 ? (
@@ -1203,11 +1179,10 @@ export default function ProfilePage() {
  {/* Mobile Dashboard Menu (< lg) */}
  {/* Mobile Dashboard Menu (< lg) */}
   <div
-    className="flex flex-col lg:hidden w-[calc(100%+2rem)] -ml-4 -mt-[80px] min-h-screen relative"
-    style={{ background: 'linear-gradient(145deg, #e23a2b 0%, #d52b20 52%, #b51f26 100%)' }}
+     className="flex flex-col lg:hidden w-[calc(100%+2rem)] -ml-4 -mt-[80px] min-h-screen relative bg-white"
   >
  {/* Light Header Area */}
-  <div className="flex flex-col items-center pb-10 px-6 relative" style={{ paddingTop: 'calc(2rem + env(safe-area-inset-top, 0px))' }}>
+   <div className="flex flex-col items-center pb-10 px-6 relative" style={{ paddingTop: 'calc(2rem + env(safe-area-inset-top, 0px))', background: 'linear-gradient(145deg, #e23a2b 0%, #d52b20 52%, #b51f26 100%)' }}>
   <button
    type="button"
    onClick={() => setIsLogoutModalOpen(true)}
@@ -1641,7 +1616,7 @@ export default function ProfilePage() {
  animate={{ opacity: 1, y: 0 }}
  exit={{ opacity: 0, y: -20 }}
  className="space-y-8"
- style={{ paddingTop: 'calc(72px + env(safe-area-inset-top, 0px))' }}
+ style={{ paddingTop: 'calc(16px + env(safe-area-inset-top, 0px))' }}
  >
 
  {/* ── DESKTOP VIEW ── */}

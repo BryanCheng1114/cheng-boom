@@ -30,7 +30,30 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       const { password: _password, ...customerWithoutPassword } = customer;
-      return res.status(200).json(customerWithoutPassword);
+      const productIds = Array.from(new Set(customer.orders.flatMap((order) => order.items.map((item) => item.productId))));
+      const products = productIds.length
+        ? await prisma.product.findMany({
+            where: { id: { in: productIds } },
+            select: { id: true, code: true, nameZh: true, nameMs: true },
+          })
+        : [];
+      const productsById = new Map(products.map((product) => [product.id, product]));
+      const customerWithLocalizedOrderItems = {
+        ...customerWithoutPassword,
+        orders: customer.orders.map((order) => ({
+          ...order,
+          items: order.items.map((item) => {
+            const product = productsById.get(item.productId);
+            return {
+              ...item,
+              code: product?.code || null,
+              nameZh: product?.nameZh || null,
+              nameMs: product?.nameMs || null,
+            };
+          }),
+        })),
+      };
+      return res.status(200).json(customerWithLocalizedOrderItems);
     } catch (error) {
       console.error('Error fetching customer details:', error);
       return res.status(500).json({ error: 'Failed to fetch customer details' });

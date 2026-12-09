@@ -823,21 +823,21 @@ const OrderDetailsPage = () => {
               </p>
               <div className="mb-6 flex w-full items-start gap-2 border border-rose-200 bg-rose-50 p-3 text-left text-xs leading-5 text-rose-800">
                 <AlertCircle size={15} className="mt-0.5 shrink-0" />
-                <span>If payment has already been collected, arrange a refund with the customer separately. Cancelling this order does not process a refund.</span>
+                <span>{t('order_cancel_payment_warning')}</span>
               </div>
               <div className="flex w-full gap-3">
                 <button
                   onClick={() => setIsCancelModalOpen(false)}
                   className="flex-1 py-3 bg-slate-100 text-slate-600  font-bold text-xs uppercase tracking-widest hover:bg-slate-200 transition-colors"
                 >
-                  Back
+                  {t('order_cancel_return') || 'Back'}
                 </button>
                 <button
                   onClick={handleCancelOrder}
                   disabled={isUpdating}
                   className="flex-1 py-3 bg-red-600 text-white  font-bold text-xs uppercase tracking-widest hover:bg-red-700 transition-colors disabled:opacity-50 flex justify-center items-center gap-2"
                 >
-                  {isUpdating ? <Activity size={16} className="animate-spin" /> : (t('cancel_order') || 'Cancel Order')}
+                  {isUpdating ? <Activity size={16} className="animate-spin" /> : (t('order_cancel_button') || 'Cancel Order')}
                 </button>
               </div>
             </motion.div>

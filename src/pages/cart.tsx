@@ -13,7 +13,7 @@ import { cn } from '../utils/cn';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Cart() {
-  const { items, updateQuantity, updateVariant, removeItem, clearCart, totalPrice, totalOriginalPrice, totalItems, totalDiscount, discountPercent, isFreeShipping } = useCart();
+  const { items, updateQuantity, updateVariant, removeItem, clearCart, totalPrice, totalOriginalPrice, totalDiscount, discountPercent, isFreeShipping } = useCart();
   const [mounted, setMounted] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -212,25 +212,10 @@ export default function Cart() {
 
   if (!mounted) return null; // Prevent hydration mismatch
 
-  const cartTitle = locale === 'zh' ? '购物车' : locale === 'ms' ? 'Troli' : 'Cart';
-  const cartTopBar = (
-    <div
-      className="fixed inset-x-0 top-0 z-[120] flex w-full items-center justify-center px-4 text-center text-white shadow-md md:hidden"
-      style={{
-        height: 'calc(56px + env(safe-area-inset-top, 0px))',
-        paddingTop: 'env(safe-area-inset-top, 0px)',
-        boxSizing: 'border-box',
-        background: 'linear-gradient(145deg, #e23a2b 0%, #d52b20 52%, #b51f26 100%)',
-      }}
-    >
-      <span className="truncate text-base font-semibold tracking-wide">{cartTitle} ({totalItems})</span>
-    </div>
-  );
-
+  const cartTitle = locale === 'zh' ? '我的购物车' : locale === 'ms' ? 'Troli Saya' : 'My Cart';
   if (items.length === 0 && checkoutStep === 1) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center pb-[calc(122px+env(safe-area-inset-bottom))] pt-[calc(56px+env(safe-area-inset-top,0px))] md:pb-0 md:pt-0">
-        {cartTopBar}
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center pb-[calc(122px+env(safe-area-inset-bottom))] md:pb-0">
         <div className="flex md:hidden flex-col items-center justify-center px-4 text-center">
           <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-zinc-100 text-zinc-300">
             <Package size={32} strokeWidth={1.5} />
@@ -289,15 +274,14 @@ export default function Cart() {
   const totalItemSavings = totalOriginalPrice - baseTotalPrice;
 
   return (
-    <div className="min-h-screen bg-white pt-[calc(56px+env(safe-area-inset-top,0px))] md:pt-0">
+    <div className="min-h-screen bg-white">
       <Head>
         <title>{`${t.cart.title} - Dolphin Firework`}</title>
       </Head>
-      {cartTopBar}
       <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 pb-[calc(122px+env(safe-area-inset-bottom))] md:pb-12 relative">
         <div className="flex flex-col items-center justify-center mb-6 sm:mb-10 w-full">
           <h1 className="mb-5 text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl md:mb-6 md:text-3xl lg:text-4xl">
-            {locale === 'zh' ? '您的购物车' : locale === 'ms' ? 'Troli Beli-belah Anda' : 'Your Shopping Cart'}
+            {cartTitle}
           </h1>
           <div className="relative z-10 mx-auto mb-6 flex w-full max-w-[420px] items-start justify-between px-1 sm:px-4 md:mb-8 md:max-w-[560px]">
             {/* Background Line */}
@@ -414,10 +398,10 @@ export default function Cart() {
                 </Link>
 
                 {/* Item Details */}
-                <div className="flex-1 flex flex-col py-1 h-20 sm:h-28">
+                <div className="min-w-0 flex-1 flex flex-col py-1 min-h-[104px] sm:h-28 sm:min-h-0">
                   {/* Top Row: Name and Delete Icon */}
-                  <div className="flex justify-between items-start gap-2">
-                    <Link href={`/shop/${item.id}?from=cart`} className="hover:opacity-80 transition-opacity">
+                  <div className="flex min-w-0 justify-between items-start gap-2">
+                    <Link href={`/shop/${item.id}?from=cart`} className="min-w-0 flex-1 hover:opacity-80 transition-opacity">
                       <h3 className="text-[13px] sm:text-[15px] font-bold text-zinc-900 line-clamp-2 leading-tight">
                         {getLocalizedCartItemName(item)}
                       </h3>
