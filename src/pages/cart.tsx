@@ -278,7 +278,7 @@ export default function Cart() {
       <Head>
         <title>{`${t.cart.title} - Dolphin Firework`}</title>
       </Head>
-      <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 pb-[calc(122px+env(safe-area-inset-bottom))] md:pb-12 relative">
+      <div className="relative mx-auto w-full max-w-[1400px] px-4 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(122px+env(safe-area-inset-bottom))] sm:px-6 sm:pt-12 sm:pb-12 lg:px-8 md:pb-12">
         <div className="flex flex-col items-center justify-center mb-6 sm:mb-10 w-full">
           <h1 className="mb-5 text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl md:mb-6 md:text-3xl lg:text-4xl">
             {cartTitle}
