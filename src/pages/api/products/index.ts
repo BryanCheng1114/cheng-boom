@@ -16,7 +16,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (req.query.summary === '1') {
         res.setHeader('Cache-Control', 'private, no-store, max-age=0');
         const products = await prisma.product.findMany({
-          where: { status: 'Live', stock: { gt: 0 } },
+          where: { status: 'Live' },
           select: {
             id: true, code: true, name: true, nameZh: true, nameMs: true,
             description: true, category: true, images: true, stock: true,

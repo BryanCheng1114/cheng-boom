@@ -233,7 +233,7 @@ const CategoryOverviewPage = () => {
               <tbody className="divide-y divide-slate-200">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={6} className="p-20 text-center text-slate-500 font-medium text-xs animate-pulse">Loading Categories...</td>
+                    <td colSpan={6} className="p-20 text-center text-slate-500 font-medium text-xs animate-pulse">{locale === 'zh' ? '正在加载分类…' : 'Loading Categories...'}</td>
                   </tr>
                 ) : paginatedCategories.length === 0 ? (
                   <tr>

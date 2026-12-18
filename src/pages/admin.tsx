@@ -2,7 +2,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, Globe2, Loader2 } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Globe2, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -19,6 +19,18 @@ const loginCopy = {
     signingIn: 'Signing in…',
     redirecting: 'Redirecting…',
     browserNote: 'For the best experience, use Chrome or Safari.',
+    invalidCredentialsTitle: 'Check your sign in details',
+    invalidCredentials: 'The admin ID or password is incorrect. Please try again.',
+    missingCredentialsTitle: 'Enter your sign in details',
+    missingCredentials: 'Enter both your admin ID and password to continue.',
+    databaseUnavailableTitle: 'Database temporarily unavailable',
+    databaseUnavailable: 'We can’t connect to the sign-in database right now. Please wait a moment and try again.',
+    authNotConfiguredTitle: 'Sign in is not configured',
+    authNotConfigured: 'Admin sign in is not fully configured. Please contact your system administrator.',
+    networkErrorTitle: 'Connection problem',
+    networkError: 'We couldn’t reach the sign-in service. Check your internet connection and try again.',
+    serverErrorTitle: 'Unable to sign in',
+    serverError: 'A server problem stopped the sign in. Please try again later.',
     imageTitle: 'Admin Management',
     imageDescription: 'Manage products, inventory, orders, and store settings in one place.',
     pageTitle: 'Admin Portal | Dolphin Firework',
@@ -35,6 +47,18 @@ const loginCopy = {
     signingIn: '正在登录…',
     redirecting: '正在跳转…',
     browserNote: '建议使用 Chrome 或 Safari 浏览器。',
+    invalidCredentialsTitle: '请检查登录信息',
+    invalidCredentials: '管理员账号或密码不正确，请重试。',
+    missingCredentialsTitle: '请输入登录信息',
+    missingCredentials: '请填写管理员账号和密码后继续。',
+    databaseUnavailableTitle: '数据库暂时无法连接',
+    databaseUnavailable: '目前无法连接登录数据库。请稍后再试。',
+    authNotConfiguredTitle: '登录尚未配置完成',
+    authNotConfigured: '管理员登录尚未完成配置，请联系系统管理员。',
+    networkErrorTitle: '网络连接问题',
+    networkError: '目前无法连接登录服务。请检查网络后重试。',
+    serverErrorTitle: '暂时无法登录',
+    serverError: '服务器出现问题，暂时无法登录。请稍后再试。',
     imageTitle: '管理中心',
     imageDescription: '在一个地方管理商品、库存、订单和店铺设置。',
     pageTitle: '管理后台 | Dolphin Firework',
@@ -48,7 +72,7 @@ export default function AdminLogin() {
   const [formData, setFormData] = useState({ username: '', password: '' });
   const [isLoading, setIsLoading] = useState(false);
   const [loginStatus, setLoginStatus] = useState<'idle' | 'success'>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; description: string } | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
@@ -73,7 +97,21 @@ export default function AdminLogin() {
       });
       const data = await response.json();
 
-      if (!response.ok) throw new Error(data.message || 'Invalid credentials');
+      if (!response.ok) {
+        if (data.code === 'INVALID_CREDENTIALS') {
+          setError({ title: copy.invalidCredentialsTitle, description: copy.invalidCredentials });
+        } else if (data.code === 'DATABASE_UNAVAILABLE') {
+          setError({ title: copy.databaseUnavailableTitle, description: copy.databaseUnavailable });
+        } else if (data.code === 'AUTH_NOT_CONFIGURED') {
+          setError({ title: copy.authNotConfiguredTitle, description: copy.authNotConfigured });
+        } else if (data.code === 'MISSING_CREDENTIALS') {
+          setError({ title: copy.missingCredentialsTitle, description: copy.missingCredentials });
+        } else {
+          setError({ title: copy.serverErrorTitle, description: copy.serverError });
+        }
+        setIsLoading(false);
+        return;
+      }
 
       if (rememberMe) localStorage.setItem('admin_remembered_username', formData.username);
       else localStorage.removeItem('admin_remembered_username');
@@ -83,7 +121,10 @@ export default function AdminLogin() {
       setLoginStatus('success');
       window.setTimeout(() => { window.location.href = '/admin/dashboard'; }, 1200);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Unable to sign in. Please try again.');
+      const isNetworkError = submitError instanceof TypeError;
+      setError(isNetworkError
+        ? { title: copy.networkErrorTitle, description: copy.networkError }
+        : { title: copy.serverErrorTitle, description: copy.serverError });
       setIsLoading(false);
     }
   };
@@ -114,7 +155,15 @@ export default function AdminLogin() {
               <p className="mt-2 text-sm text-slate-600">Dolphin Firework</p>
             </header>
 
-            {error && <div role="alert" className="mb-5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+            {error && (
+              <div role="alert" aria-live="polite" className="mb-5 flex items-start gap-3 border border-red-200 bg-red-50 px-4 py-3.5 text-red-800">
+                <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />
+                <div>
+                  <p className="text-sm font-semibold">{error.title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-red-700">{error.description}</p>
+                </div>
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <label className="block">

@@ -2134,8 +2134,12 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const res = await fetch('/api/admin/profile');
         if (res.ok) {
           const data = await res.json();
-          if (data.language) {
-            setLanguage(data.language as Language);
+          const savedLanguage = typeof window !== 'undefined'
+            ? localStorage.getItem('admin_selected_language')
+            : null;
+          const hasSavedPreference = savedLanguage === 'en' || savedLanguage === 'zh';
+          if (!hasSavedPreference && (data.language === 'en' || data.language === 'zh')) {
+            setLanguageState(data.language);
           }
         }
       } catch (err) {}

@@ -57,7 +57,6 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title, headerAction
         if (res.ok) {
           const data = await res.json();
           if (data.username) setAdminUsername(data.username);
-          if (data.language && language !== data.language) setLanguage(data.language);
         }
       } catch (err) {}
     };
@@ -86,18 +85,9 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title, headerAction
 
   const visibleNavItems = navItems.filter((item) => item.name.toLowerCase().includes(navSearch.trim().toLowerCase()));
 
-  const handleLanguageChange = async () => {
+  const handleLanguageChange = () => {
     const nextLanguage = language === 'en' ? 'zh' : 'en';
-    setLanguage(nextLanguage);
-    try {
-      await fetch('/api/admin/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ language: nextLanguage }),
-      });
-    } catch (error) {
-      console.error('Failed to save language preference:', error);
-    }
+    void setLanguage(nextLanguage);
   };
 
   const handleChangePassword = async (event: React.FormEvent) => {

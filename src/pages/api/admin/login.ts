@@ -13,7 +13,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const { username, password } = req.body;
 
     if (!username || !password) {
-      return res.status(400).json({ message: 'Username and password are required' });
+      return res.status(400).json({ code: 'MISSING_CREDENTIALS' });
     }
 
     // Find admin
@@ -22,18 +22,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     });
 
     if (!admin) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ code: 'INVALID_CREDENTIALS' });
     }
 
     // Verify password
     const isPasswordValid = await bcrypt.compare(password, admin.password);
 
     if (!isPasswordValid) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ code: 'INVALID_CREDENTIALS' });
     }
 
     const secret = getJwtSecretBytes();
-    if (!secret) return res.status(500).json({ message: 'Authentication is not configured.' });
+    if (!secret) return res.status(500).json({ code: 'AUTH_NOT_CONFIGURED' });
 
     // Create JWT
     const token = await new jose.SignJWT({ 
@@ -61,6 +61,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     });
   } catch (error: any) {
     console.error('Login error:', error);
-    return res.status(500).json({ message: 'Internal server error' });
+    const errorMessage = String(error?.message || '');
+    const databaseUnavailable = error?.code === 'P1001'
+      || error?.name === 'PrismaClientInitializationError'
+      || /can't reach database server|connection refused|connection timed out|timed out fetching a new connection/i.test(errorMessage);
+
+    if (databaseUnavailable) {
+      return res.status(503).json({ code: 'DATABASE_UNAVAILABLE' });
+    }
+
+    return res.status(500).json({ code: 'SERVER_ERROR' });
   }
 }

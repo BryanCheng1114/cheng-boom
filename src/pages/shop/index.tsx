@@ -182,8 +182,7 @@ export default function Shop({ initialProducts, initialCategories, initialLoadFa
         const activeProducts = prodData.filter((p: any) =>
           p.status !== 'Hold' &&
           p.status !== 'Deactive' &&
-          p.status !== 'Inactive' &&
-          (p.stock !== undefined && p.stock > 0)
+          p.status !== 'Inactive'
         );
         setAllProducts(activeProducts);
         setCategories(catData.filter((c: any) => c.status !== 'Hold' && c.showInCategoryBar !== false));
@@ -854,7 +853,7 @@ export const getServerSideProps: GetServerSideProps<ShopPageProps> = async (cont
   try {
     const [products, categories] = await Promise.all([
       prisma.product.findMany({
-        where: { status: 'Live', stock: { gt: 0 } },
+        where: { status: 'Live' },
         select: {
           id: true, code: true, name: true, nameZh: true, nameMs: true,
           description: true, category: true, images: true, stock: true,

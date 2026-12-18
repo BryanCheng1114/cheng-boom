@@ -134,6 +134,7 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, category, p
   const translatedName: string = (((locale === 'zh' && nameZh) ? nameZh : (locale === 'ms' && nameMs) ? nameMs : null) || (t.products as any)?.[id]?.name || name) as string;
 
   const isOutOfStock = stock <= 0;
+  const outOfStockLabel = locale === 'zh' ? '暂时缺货' : locale === 'ms' ? 'Kehabisan stok' : 'Out of stock';
   
   // Seller Logic
   const isSeller = user?.role === 'Seller';
@@ -282,7 +283,7 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, category, p
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!canAddToCart || !cardVariant) return;
+    if (isOutOfStock || !canAddToCart || !cardVariant) return;
     if (totalProductQuantityInCart < stock) {
       addItem({
         id,
@@ -316,7 +317,7 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, category, p
   return (
     <>
     {mobileView === 'list' && (
-      <article onClick={openDetailsFromCard} className={`group relative flex min-h-[142px] cursor-pointer overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm md:hidden ${isOutOfStock ? 'opacity-75' : ''}`}>
+      <article onClick={openDetailsFromCard} className="group relative flex min-h-[142px] cursor-pointer overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm md:hidden">
         <div className="relative block w-[38%] min-w-[112px] max-w-[150px] shrink-0 overflow-hidden bg-zinc-50">
           <Link href={`/shop/${id}`} onClick={handleDetailsLinkClick} className="relative block h-full w-full">
             <div className="relative h-full min-h-[142px] w-full overflow-hidden">
@@ -353,21 +354,21 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, category, p
               <p className="mt-0.5 text-[11px] font-medium leading-tight text-zinc-500 md:hidden">{locale === 'zh' ? '库存' : locale === 'ms' ? 'Stok' : 'Stock'}: {stock}</p>
             </div>
             {quantity === 0 ? (
-                <button type="button" onClick={handleAdd} disabled={isOutOfStock || productStockLimitReached || !canAddToCart} className="flex h-8 shrink-0 items-center justify-center rounded-md bg-zinc-900 px-2 text-[12px] font-bold whitespace-nowrap text-white transition-colors hover:bg-zinc-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
-                {locale === 'zh' ? '加入购物车' : locale === 'ms' ? 'Tambah ke Troli' : 'Add to Cart'}
+                <button type="button" onClick={handleAdd} disabled={isOutOfStock || productStockLimitReached || !canAddToCart} className={`flex h-8 shrink-0 items-center justify-center rounded-md px-2 text-[12px] font-bold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-100 ${isOutOfStock ? 'bg-zinc-200 text-zinc-500' : 'bg-zinc-900 text-white hover:bg-zinc-700 active:scale-[0.98]'}`}>
+                {isOutOfStock ? outOfStockLabel : locale === 'zh' ? '加入购物车' : locale === 'ms' ? 'Tambah ke Troli' : 'Add to Cart'}
               </button>
             ) : (
               <div className="flex h-8 shrink-0 items-center gap-0.5 rounded-md border border-zinc-300 bg-zinc-50 px-0.5">
                 <button type="button" onClick={handleMinus} aria-label={`Remove one ${translatedName}`} className="flex h-7 w-7 items-center justify-center rounded text-zinc-700 hover:bg-zinc-200"><Minus size={14} strokeWidth={2.5} /></button>
                 <span className="min-w-[18px] text-center text-xs font-bold tabular-nums text-zinc-900">{quantity}</span>
-                <button type="button" onClick={handleAdd} disabled={productStockLimitReached || !canAddToCart} aria-label={`Add one ${translatedName}`} className="flex h-7 w-7 items-center justify-center rounded bg-zinc-900 text-white hover:bg-zinc-700 disabled:opacity-40"><Plus size={14} strokeWidth={2.5} /></button>
+                <button type="button" onClick={handleAdd} disabled={isOutOfStock || productStockLimitReached || !canAddToCart} aria-label={`Add one ${translatedName}`} className="flex h-7 w-7 items-center justify-center rounded bg-zinc-900 text-white hover:bg-zinc-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400"><Plus size={14} strokeWidth={2.5} /></button>
               </div>
             )}
           </div>
         </div>
       </article>
     )}
-    <article onClick={openDetailsFromCard} className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-zinc-100/90 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04),0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:border-zinc-200 hover:shadow-[0_14px_32px_rgba(0,0,0,0.08)] ${mobileView === 'list' ? 'hidden md:flex' : ''} ${isOutOfStock ? 'opacity-75' : ''}`}>
+    <article onClick={openDetailsFromCard} className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-zinc-100/90 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04),0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:border-zinc-200 hover:shadow-[0_14px_32px_rgba(0,0,0,0.08)] ${mobileView === 'list' ? 'hidden md:flex' : ''}`}>
       <div className="block min-w-0">
         <div ref={imageRef} className="group/img relative aspect-[1.28/1] w-full overflow-hidden bg-[#fafafc]">
           <Link href={`/shop/${id}`} onClick={handleDetailsLinkClick} aria-label={translatedName} className="absolute inset-0 z-10 block" />
@@ -425,9 +426,9 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, category, p
             type="button"
             onClick={handleAdd}
             disabled={isOutOfStock || productStockLimitReached || !canAddToCart}
-            className="inline-flex h-8 min-w-14 shrink-0 items-center justify-center rounded-full bg-zinc-900 px-4 text-white shadow-sm transition-all hover:bg-zinc-700 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:min-w-16"
-            aria-label={`${locale === 'zh' ? '添加' : locale === 'ms' ? 'Tambah' : 'Add'} ${translatedName} to cart`}
-            title={locale === 'zh' ? '加入购物车' : locale === 'ms' ? 'Tambah ke troli' : 'Add to cart'}
+            className={`inline-flex h-8 min-w-14 shrink-0 items-center justify-center rounded-full px-4 shadow-sm transition-all disabled:cursor-not-allowed disabled:opacity-100 sm:h-9 sm:min-w-16 ${isOutOfStock ? 'bg-zinc-200 text-zinc-500 shadow-none' : 'bg-zinc-900 text-white hover:bg-zinc-700 hover:shadow-md active:scale-95'}`}
+            aria-label={isOutOfStock ? `${translatedName}: ${outOfStockLabel}` : `${locale === 'zh' ? '添加' : locale === 'ms' ? 'Tambah' : 'Add'} ${translatedName} to cart`}
+            title={isOutOfStock ? outOfStockLabel : locale === 'zh' ? '加入购物车' : locale === 'ms' ? 'Tambah ke troli' : 'Add to cart'}
           >
             <ShoppingCart size={16} strokeWidth={2.2} className="sm:h-[17px] sm:w-[17px]" />
           </button>
@@ -445,7 +446,7 @@ export function ProductCard({ id, code, name, nameZh, nameMs, price, category, p
             <button
               type="button"
               onClick={handleAdd}
-              disabled={productStockLimitReached || !canAddToCart}
+              disabled={isOutOfStock || productStockLimitReached || !canAddToCart}
               aria-label={`Add one ${translatedName}`}
               className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 text-white transition-colors hover:bg-zinc-700 active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:w-8"
             >

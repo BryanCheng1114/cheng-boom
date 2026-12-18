@@ -223,6 +223,7 @@ export default function ProductDetail({ product, categoryZh, categoryMs, siteOri
   };
 
   const handleAddToCart = () => {
+    if (trueRemainingStock <= 0) return;
     if (!selectedVariant) {
       setShowVariantError(true);
       return;
@@ -278,6 +279,7 @@ export default function ProductDetail({ product, categoryZh, categoryMs, siteOri
   };
 
   const handleBuyNow = () => {
+    if (trueRemainingStock <= 0) return;
     if (!selectedVariant) {
       setShowVariantError(true);
       return;
@@ -681,10 +683,14 @@ export default function ProductDetail({ product, categoryZh, categoryMs, siteOri
 
                   {/* Add to Cart */}
                   <button
+                    type="button"
                     onClick={handleAddToCart}
-                    className="min-w-0 flex-1 h-[52px] bg-[#3c304a] text-white rounded-full font-semibold text-[11px] sm:text-[13px] tracking-wide sm:tracking-widest hover:brightness-110 transition-all flex items-center justify-center gap-2 active:scale-[0.98] uppercase"
+                    disabled={trueRemainingStock <= 0 || !selectedVariant || localQty <= 0}
+                    className={`min-w-0 flex-1 h-[52px] rounded-full font-semibold text-[11px] sm:text-[13px] tracking-wide sm:tracking-widest transition-all flex items-center justify-center gap-2 uppercase disabled:cursor-not-allowed disabled:opacity-100 ${trueRemainingStock <= 0 ? 'bg-zinc-200 text-zinc-500' : 'bg-[#3c304a] text-white hover:brightness-110 active:scale-[0.98]'}`}
                   >
-                    {t.productDetail?.addToCart || (locale === 'zh' ? '加入购物车' : locale === 'ms' ? 'Tambah ke Troli' : 'ADD TO CART')}
+                    {trueRemainingStock <= 0
+                      ? (locale === 'zh' ? '暂时缺货' : locale === 'ms' ? 'Kehabisan stok' : 'OUT OF STOCK')
+                      : (t.productDetail?.addToCart || (locale === 'zh' ? '加入购物车' : locale === 'ms' ? 'Tambah ke Troli' : 'ADD TO CART'))}
                   </button>
                   <motion.button
                     type="button"
